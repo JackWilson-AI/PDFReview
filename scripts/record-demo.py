@@ -228,7 +228,7 @@ def build_demo_harness_html(pdf_url: str) -> str:
         },
         "defaults": {
             "cursor": "select",
-            "scale": "page-width",
+            "scale": "1.12",
             "sidebar": False,
             "scrollMode": "vertical",
             "spreadMode": "none",
@@ -318,7 +318,7 @@ def build_demo_harness_html(pdf_url: str) -> str:
 <script>
   // Realistic mock VS Code Webview bridge for deterministic HD demo capture
   (function () {{
-    let storedState = {{}};
+    let storedState = {{ displayMode: "bubble", transEnabled: true, enginePref: "google" }};
     let latestItems = [];
     let currentLocale = "zh-CN";
     let currentPreset = "paper_response";
@@ -675,38 +675,41 @@ def main():
             page.wait_for_selector('.page[data-page-number="1"] .textLayer span', timeout=15000)
             page.wait_for_timeout(900)
 
-            # Scene 1: Instant Google translation + AI streaming refinement
-            page.evaluate("window.__demoApi.setCaption('① 划词即刻翻译：零配置直译 + ✨ 自定义大模型 SSE 实时流式精译')")
+            # Scene 1: Full-width PDF + Floating Bubble translation & AI streaming right beside cursor!
+            page.evaluate("window.__demoApi.setCaption('① 悬浮气泡即刻划词翻译：全宽阅读 + ✨ AI 实时流式精译')")
             select_pdf_phrase(page, "Extensive evaluations across three industrial testbeds")
-            page.wait_for_timeout(1000)
-            move_and_click(page, "#pr-side-ai", 420)
-            page.wait_for_timeout(1600)
+            page.wait_for_timeout(950)
+            move_and_click(page, "#pr-bubble-ai", 380)
+            page.wait_for_timeout(1550)
             page.screenshot(path=str(SHOTS_DIR / "01-review-and-translate.png"))
 
-            # Scene 2: Word-style Redline Delete, Modify, Question (all inside visible viewport!)
-            page.evaluate("window.__demoApi.setCaption('② Word 式审阅批注：🔴免打字一键删除线 · 🔵修改替换 · 🟡疑问讨论')")
+            # Scene 2: Word-style Redline directly inside the Floating Bubble!
+            page.evaluate("window.__demoApi.setCaption('② 悬浮气泡原地审阅批注：🔴一键删除线 · 🔵修改替换 · 🟡疑问讨论')")
             select_pdf_phrase(page, "strict edge latency budgets")
-            move_and_click(page, "#pr-sidebar .pr-act-del", 340)
-            page.wait_for_timeout(700)
+            page.wait_for_timeout(420)
+            move_and_click(page, "#pr-bubble .pr-act-del", 360)
+            page.wait_for_timeout(680)
 
             select_pdf_phrase(page, "achieves better accuracy")
-            page.locator("#pr-side-input").fill("请量化为“F1 提升 +3.2%”并补充引用 Table I")
-            page.wait_for_timeout(420)
-            move_and_click(page, "#pr-sidebar .pr-act-mod", 340)
-            page.wait_for_timeout(700)
+            page.wait_for_timeout(360)
+            page.locator("#pr-bubble-input").fill("请量化为“F1 提升 +3.2%”并补充引用 Table I")
+            page.wait_for_timeout(520)
+            move_and_click(page, "#pr-bubble .pr-act-mod", 360)
+            page.wait_for_timeout(680)
 
             select_pdf_phrase(page, "cutting edge inference latency by 41.8%")
-            page.locator("#pr-side-input").fill("请先说明 41.8% 降幅对应的基线模型与硬件平台（暂不改稿）")
-            page.wait_for_timeout(420)
-            move_and_click(page, "#pr-sidebar .pr-act-que", 340)
-            page.wait_for_timeout(700)
+            page.wait_for_timeout(360)
+            page.locator("#pr-bubble-input").fill("请先说明 41.8% 降幅对应的基线与硬件平台（暂不改稿）")
+            page.wait_for_timeout(480)
+            move_and_click(page, "#pr-bubble .pr-act-que", 360)
+            page.wait_for_timeout(680)
 
-            # Scene 3: Pin Note directly onto visible Fig. 1 diagram!
-            page.evaluate("window.__demoApi.setCaption('③ 📌 定点贴便签：直接在图表 / 公式坐标落点批注（自动抓取图注）')")
+            # Scene 3: Pin Note directly on Fig. 1 -> Floating Bubble pops next to Fig. 1!
+            page.evaluate("window.__demoApi.setCaption('③ 📌 图表定点贴便签：气泡原地落点批注 · 一键切右侧审阅总览')")
             move_and_click(page, "#pr-btn-pin", 360)
             page_box = page.locator('.page[data-page-number="1"]').bounding_box()
             pin_x = page_box["x"] + page_box["width"] * 0.62
-            pin_y = 435
+            pin_y = 415
             page.evaluate("""([x, y]) => {
                 const c = document.getElementById('demo-cursor');
                 c.style.left = x + 'px'; c.style.top = y + 'px';
@@ -722,10 +725,14 @@ def main():
                 }
             }""", [pin_x, pin_y])
             page.wait_for_timeout(480)
-            page.locator("#pr-side-input").fill("Fig. 1 反馈箭头请标注与公式 (4) 一致的自适应参数 α")
-            page.wait_for_timeout(420)
-            move_and_click(page, "#pr-sidebar .pr-act-mod", 340)
-            page.wait_for_timeout(950)
+            page.locator("#pr-bubble-input").fill("Fig. 1 反馈箭头请标注与公式 (4) 一致的自适应参数 α")
+            page.wait_for_timeout(520)
+            move_and_click(page, "#pr-bubble .pr-act-mod", 360)
+            page.wait_for_timeout(720)
+
+            # Switch from Floating Bubble -> Sidebar to show unified review checklist!
+            move_and_click(page, "#pr-btn-mode", 380)
+            page.wait_for_timeout(850)
             page.screenshot(path=str(SHOTS_DIR / "02-ai-streaming-and-pin.png"))
 
             # Scene 4: Auto-generated .review.md + AI prompt + Two-Way [x] Sync!
