@@ -80,6 +80,15 @@ body.pr-sidebar-mode #pr-control-pill {
   background: rgba(15, 118, 110, 0.48);
   border-color: rgba(45, 212, 191, 0.5);
 }
+.pr-pill-btn.lang-btn {
+  background: rgba(56, 189, 248, 0.18);
+  color: #bae6fd;
+  border-color: rgba(56, 189, 248, 0.38);
+  font-weight: 600;
+}
+.pr-pill-btn.lang-btn:hover {
+  background: rgba(56, 189, 248, 0.34);
+}
 .pr-pill-btn.save-btn {
   background: #2563eb;
   font-weight: 600;

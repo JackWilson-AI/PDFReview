@@ -31,7 +31,7 @@ const REVIEW_PRESETS = {
     },
     paper_response: {
         en: {
-            label: "Manuscript & Response Letter",
+            label: "Paper & Rebuttal",
             rules: [
                 "Locate each open (`- [ ]`) comment across the manuscript and/or response letter source files using its PDF page, excerpt, and context anchor:",
                 "1. For **🔴 [Delete] / 🔵 [Modify] / 🟢 [Insert After] / 📌 [Pin Note]**: revise the source cleanly; if marked-up, clean, and rebuttal quotation copies coexist, keep them strictly synchronized, rebuild the PDF, and mark `- [x]`.",
@@ -71,7 +71,7 @@ const REVIEW_PRESETS = {
     },
     proposal: {
         en: {
-            label: "Proposal / Grant / RFC",
+            label: "Proposal / RFC",
             rules: [
                 "Locate each open (`- [ ]`) comment in the proposal, grant application, or RFC source files using its PDF page, excerpt, and context anchor:",
                 "1. For **🔴 [Delete] / 🔵 [Modify] / 🟢 [Insert After] / 📌 [Pin Note]**: refine wording, technical metrics, milestones, or architecture while verifying numerical/budget consistency across sections, rebuild the PDF, and mark `- [x]`.",

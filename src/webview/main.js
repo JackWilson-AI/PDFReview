@@ -93,9 +93,11 @@
       toBubbleBtn: "Bubble",
       toSideBtn: "Sidebar",
       aiRefineBtn: "✨ AI Refine",
-      flipLangBtn: "⇄ Flip",
+      flipToEnBtn: "→ EN",
+      flipToZhBtn: "→ 中文",
       copyBtn: "Copy",
       copiedBtn: "Copied ✓",
+      switchedLangToast: "🌐 Switched UI & .review.md to English",
       openMdBtn: "📄 .review.md",
       configCtaBtn: "⚙ Configure Model / Ollama in Settings",
       sideStatusIdle: "Selection Translate & Redline Review",
@@ -178,9 +180,11 @@
       toBubbleBtn: "切气泡",
       toSideBtn: "侧栏",
       aiRefineBtn: "✨ AI精译",
-      flipLangBtn: "⇄ 互译",
+      flipToEnBtn: "译→EN",
+      flipToZhBtn: "译→中",
       copyBtn: "复制",
       copiedBtn: "已复制 ✓",
+      switchedLangToast: "🌐 已切换界面与 .review.md 为简体中文",
       openMdBtn: "📄 .review.md",
       configCtaBtn: "⚙ 打开设置配置模型 / Ollama / Key",
       sideStatusIdle: "划词翻译 & Word 式审阅",
@@ -285,6 +289,7 @@
 
   let pendingTarget = null;
   let annotations   = [];
+  let activeCardState = { mode: "idle" }; // idle | pin | ready | editing | translated | error
 
   function T() {
     return UI_TEXT[runtimeConfig.locale === "zh-CN" ? "zh-CN" : "en"];
@@ -748,6 +753,7 @@
     const sideSrc = document.getElementById("pr-side-src");
     const sideInp = document.getElementById("pr-side-input");
     const sideSt  = document.getElementById("pr-side-status");
+    activeCardState = { mode: "editing", kind: it.kind, item: it };
     if (sideSt) sideSt.textContent = t.editingHeader(t.kindLabels[it.kind], formatPageRange(it));
     if (sideSrc) sideSrc.textContent = it.selectedText || it.contextBefore || t.pinLocation;
     if (sideInp) {
@@ -887,21 +893,87 @@
     if (runtimeConfig.preset) sel.value = runtimeConfig.preset;
   }
 
+  function refreshActiveCardLocale() {
+    const t = T();
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const st = activeCardState || { mode: "idle" };
+
+    if (st.mode === "idle") {
+      setTxt("pr-side-status", t.sideStatusIdle);
+      setTxt("pr-side-trans", t.sideTransIdle);
+      setTxt("pr-side-src", t.sideSrcIdle);
+      return;
+    }
+    if (st.mode === "pin" && pendingTarget) {
+      const desc = `${formatPageRange(pendingTarget)} ` + (pendingTarget.contextBefore ? `(${pendingTarget.contextBefore})` : "");
+      updateSidebar(t.pinPrompt, desc, t.pinLocation);
+      const bubble = document.getElementById("pr-bubble");
+      if (bubble && bubble.style.display === "block") {
+        setTxt("pr-bubble-engine", t.pinLocation);
+        setTxt("pr-bubble-trans", t.pinPrompt);
+        setTxt("pr-bubble-src", desc);
+      }
+      return;
+    }
+    if (st.mode === "ready" && pendingTarget) {
+      const pageTag = `${formatPageRange(pendingTarget)} · "${pendingTarget.selectedText || ""}"`;
+      const hint = st.reason === "local-only"
+        ? t.readyHintLocalOnly
+        : st.reason === "already-target-zh"
+          ? t.readyHintSameZh
+          : st.reason === "already-target-en"
+            ? t.readyHintSameEn
+            : t.readyHintSymbol;
+      updateSidebar(hint, pageTag, t.readyTitle);
+      const bubble = document.getElementById("pr-bubble");
+      if (bubble && bubble.style.display === "block") {
+        setTxt("pr-bubble-engine", t.readyTitle);
+        setTxt("pr-bubble-trans", hint);
+        setTxt("pr-bubble-src", pageTag);
+      }
+      return;
+    }
+    if (st.mode === "editing" && st.item) {
+      setTxt("pr-side-status", t.editingHeader(t.kindLabels[st.kind], formatPageRange(st.item)));
+      return;
+    }
+    if ((st.mode === "translated" || st.mode === "error") && st.sourceText) {
+      const srcTag = pendingTarget ? (`${formatPageRange(pendingTarget)} · ${st.sourceText}`) : st.sourceText;
+      setTxt("pr-side-src", srcTag);
+      setTxt("pr-bubble-src", srcTag);
+      if (st.mode === "error") {
+        setTxt("pr-side-status", t.transFailed);
+        setTxt("pr-bubble-engine", t.transFailed);
+      }
+    }
+  }
+
+  function updateFlipButtonLabels() {
+    const t = T();
+    const src = (pendingTarget && pendingTarget.selectedText) || lastTransSource || "";
+    const info = analyzeTextLanguage(src);
+    const label = info.dominant === "cjk" ? t.flipToEnBtn : t.flipToZhBtn;
+    const sBtn = document.getElementById("pr-side-rev");
+    const bBtn = document.getElementById("pr-bubble-rev");
+    if (sBtn) sBtn.textContent = label;
+    if (bBtn) bBtn.textContent = label;
+  }
+
   function applyLocaleToStaticUi() {
     const t = T();
     const isZh = runtimeConfig.locale === "zh-CN";
     const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const langLabel = isZh ? "中 | EN" : "EN | 中";
 
     setTxt("pr-brand-title", t.brandTitle);
-    setTxt("pr-lang-toggle", isZh ? "中 | EN" : "EN | 中");
+    setTxt("pr-lang-toggle", langLabel);
+    setTxt("pr-pill-lang", langLabel);
     setTxt("pr-privacy-pill", t.localOnlyBadge);
     setTxt("pr-side-settings", t.settingsBtn);
     setTxt("pr-side-tobubble", t.toBubbleBtn);
     setTxt("pr-bubble-toside", t.toSideBtn);
     setTxt("pr-side-ai", t.aiRefineBtn);
     setTxt("pr-bubble-ai", t.aiRefineBtn);
-    setTxt("pr-side-rev", t.flipLangBtn);
-    setTxt("pr-bubble-rev", t.flipLangBtn);
     setTxt("pr-side-copy", t.copyBtn);
     setTxt("pr-bubble-copy", t.copyBtn);
     setTxt("pr-btn-open-md", t.openMdBtn);
@@ -929,12 +1001,8 @@
     document.querySelectorAll(".pr-act-ins").forEach((el) => { el.textContent = t.btnInsert; });
     document.querySelectorAll(".pr-act-que").forEach((el) => { el.textContent = t.btnQuestion; });
 
-    if (!lastTransSource && !pendingTarget) {
-      setTxt("pr-side-status", t.sideStatusIdle);
-      setTxt("pr-side-trans", t.sideTransIdle);
-      setTxt("pr-side-src", t.sideSrcIdle);
-    }
-
+    updateFlipButtonLabels();
+    refreshActiveCardLocale();
     syncPresetDropdown();
     refreshUiMode();
     refreshSaveButtonCounts();
@@ -989,6 +1057,7 @@
       <button id="pr-btn-mode" class="pr-pill-btn"><span id="pr-mode-label">Sidebar</span></button>
       <button id="pr-btn-engine" class="pr-pill-btn"><span id="pr-engine-label">Google</span></button>
       <button id="pr-btn-pin" class="pr-pill-btn">📌 Pin</button>
+      <button id="pr-pill-lang" class="pr-pill-btn lang-btn" title="Switch UI & Review Language (EN / 中文)">EN | 中</button>
       <button id="pr-btn-save" class="pr-pill-btn save-btn">📋 Copy AI Prompt (0)</button>
     `;
     document.body.appendChild(pill);
@@ -1124,12 +1193,15 @@
       });
     }
 
-    document.getElementById("pr-lang-toggle").addEventListener("click", () => {
+    const handleLocaleToggle = () => {
       const nextLocale = runtimeConfig.locale === "zh-CN" ? "en" : "zh-CN";
       runtimeConfig.locale = nextLocale;
       applyLocaleToStaticUi();
+      showToast(T().switchedLangToast, 1800);
       if (vscodeApi) vscodeApi.postMessage({ type: "set-locale", locale: nextLocale });
-    });
+    };
+    document.getElementById("pr-lang-toggle").addEventListener("click", handleLocaleToggle);
+    document.getElementById("pr-pill-lang").addEventListener("click", handleLocaleToggle);
 
     document.getElementById("pr-btn-toggle").addEventListener("click", () => {
       transEnabled = !transEnabled;
@@ -1383,6 +1455,8 @@
         if (pageEl) {
           pendingTarget = capturePinAnchor(pageEl, e.clientX, e.clientY);
           setPinMode(false);
+          activeCardState = { mode: "pin" };
+          updateFlipButtonLabels();
           const desc = `${formatPageRange(pendingTarget)} ` + (pendingTarget.contextBefore ? `(${pendingTarget.contextBefore})` : "");
           if (displayMode === "bubble") {
             showBubbleAt(e.clientX, e.clientY, t.pinPrompt, desc, t.pinLocation);
@@ -1429,12 +1503,14 @@
         }
 
         const pageTag = `${formatPageRange(pendingTarget)} · "${cleaned}"`;
+        updateFlipButtonLabels();
 
         // Local-Only Privacy Mode without localhost model configured -> offline review only
         if (runtimeConfig.localOnlyMode && !runtimeConfig.openaiConfigured) {
           setStreamingVisual(false);
           setConfigCtaVisible(false);
           lastTransSource = cleaned;
+          activeCardState = { mode: "ready", reason: "local-only" };
           if (displayMode === "bubble") showBubbleAt(lastMouseX, lastMouseY, t.readyHintLocalOnly, pageTag, t.readyTitle);
           else updateSidebar(t.readyHintLocalOnly, pageTag, t.readyTitle);
           return;
@@ -1445,6 +1521,7 @@
           setStreamingVisual(false);
           setConfigCtaVisible(false);
           lastTransSource = cleaned;
+          activeCardState = { mode: "ready", reason: decision.reason };
           const hint = decision.reason === "already-target-zh"
             ? t.readyHintSameZh
             : decision.reason === "already-target-en"
@@ -1534,6 +1611,8 @@
         const outText = msg.ok ? msg.translatedText : msg.errorMsg;
         const badge   = msg.ok ? ("🌐 " + (msg.engine || "PDFReview")) : t.transFailed;
         const srcTag  = pendingTarget ? (`${formatPageRange(pendingTarget)} · ${msg.sourceText}`) : msg.sourceText;
+        activeCardState = { mode: msg.ok ? "translated" : "error", sourceText: msg.sourceText };
+        updateFlipButtonLabels();
         setConfigCtaVisible(Boolean(!msg.ok && msg.needConfig));
         if (displayMode === "bubble") showBubbleAt(lastMouseX, lastMouseY, outText, srcTag, badge);
         updateSidebar(outText, srcTag, badge);

@@ -332,9 +332,9 @@ def build_demo_harness_html(pdf_url: str) -> str:
       ],
       "en": [
         {{ key: "general", label: "General Document" }},
-        {{ key: "paper_response", label: "Manuscript & Response Letter" }},
+        {{ key: "paper_response", label: "Paper & Rebuttal" }},
         {{ key: "thesis", label: "Thesis / Dissertation" }},
-        {{ key: "proposal", label: "Proposal / Grant / RFC" }}
+        {{ key: "proposal", label: "Proposal / RFC" }}
       ]
     }};
 
@@ -802,14 +802,19 @@ def main():
             page.evaluate("window.__demoApi.triggerSafeHotReloadToast()")
             page.wait_for_timeout(900)
 
-            # Scene 7: Local-Only Privacy Mode (Ollama) + Instant EN | 中 Bilingual Switch
-            page.evaluate("window.__demoApi.setCaption('⑦ 🔒 Local-Only Privacy (Offline Ollama) · Instant EN | 中 Switch')")
+            # Scene 7: Local-Only Privacy Mode (Ollama) + Top-Pill Instant 中 | EN Bilingual Switch!
+            page.evaluate("window.__demoApi.setCaption('⑦ 🔒 Local-Only Privacy (Offline Ollama) · Top-Bar 中 | EN Bilingual Switch')")
             page.evaluate("window.__demoApi.enableLocalOnlyBadge(true)")
-            page.wait_for_timeout(750)
-            move_and_click(page, "#pr-lang-toggle", 360)
-            page.wait_for_timeout(1450)
-            page.screenshot(path=str(SHOTS_DIR / "04-bilingual-en-mode.png"))
             page.wait_for_timeout(650)
+            move_and_click(page, "#pr-pill-lang", 360)
+            page.wait_for_timeout(1200)
+            page.screenshot(path=str(SHOTS_DIR / "04-bilingual-en-mode.png"))
+            page.wait_for_timeout(550)
+            # Also peek English .review.md briefly to prove cross-language sync!
+            move_and_click(page, "#pr-btn-open-md", 320)
+            page.wait_for_timeout(1100)
+            page.evaluate("window.__demoApi.openMdDrawer(false)")
+            page.wait_for_timeout(450)
 
             video_path = pathlib.Path(page.video.path())
             context.close()
