@@ -132,8 +132,8 @@ SAMPLE_PAPER_HTML = """<!DOCTYPE html>
   </div>
   <h1>Adaptive Spectral-Temporal Graph Networks for Real-Time Anomaly Detection in Industrial Cyber-Physical Systems</h1>
   <div class="authors">
-    Xiangliang Xu<sup>1</sup>, Lin Chen<sup>1</sup>, and Wei Zhang<sup>2</sup><br/>
-    <span style="font-size:8.6pt;color:#64748b;"><sup>1</sup>School of Automation Engineering · <sup>2</sup>Key Laboratory of Edge Intelligence</span>
+    Zhang San<sup>1</sup>, Li Si<sup>1</sup>, and Wang Wu<sup>2</sup><br/>
+    <span style="font-size:8.6pt;color:#64748b;"><sup>1</sup>Department of Computer Science · <sup>2</sup>Key Laboratory of Edge Intelligence</span>
   </div>
 
   <div class="cols">
