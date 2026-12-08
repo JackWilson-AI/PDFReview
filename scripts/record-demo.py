@@ -403,12 +403,30 @@ def build_demo_harness_html(pdf_url: str) -> str:
           latestItems[0].resolved = true;
           latestItems[0].aiReply = "已从 sec1.tex 删除冗余措辞，并同步更新回复信 R1-C2。";
           latestItems[1].resolved = true;
-          latestItems[1].aiReply = "已定量改写为“提升 +3.2% F1 并补充引用 Table I”，重编 PDF 完成。";
+          latestItems[1].aiReply = "已定量改写为“F1 提升 +3.2% 并补充引用 Table I”，重编 PDF 完成。";
         }}
         renderMdHtml(latestItems);
         setTimeout(() => {{
           window.postMessage({{ type: "sync-annotations", items: latestItems }}, "*");
-        }}, 420);
+        }}, 360);
+      }},
+      enableLocalOnlyBadge: (on) => {{
+        window.postMessage({{
+          type: "config-updated",
+          runtimeConfig: {{
+            localOnlyMode: Boolean(on),
+            openaiConfigured: true,
+            openaiModel: on ? "ollama/qwen2.5:7b" : "deepseek-chat"
+          }}
+        }}, "*");
+      }},
+      triggerSafeHotReloadToast: () => {{
+        const toast = document.getElementById("pr-toast");
+        if (toast) {{
+          toast.textContent = "✅ PDF 已零锁热刷新并保持当前页码（第 1 页 · 112%）";
+          toast.classList.add("show");
+          setTimeout(() => toast.classList.remove("show"), 2000);
+        }}
       }},
       setCaption: (txt) => {{
         const c = document.getElementById("demo-caption");
@@ -675,38 +693,47 @@ def main():
             page.wait_for_selector('.page[data-page-number="1"] .textLayer span', timeout=15000)
             page.wait_for_timeout(900)
 
-            # Scene 1: Full-width PDF + Floating Bubble translation & AI streaming right beside cursor!
-            page.evaluate("window.__demoApi.setCaption('① 悬浮气泡即刻划词翻译：全宽阅读 + ✨ AI 实时流式精译')")
+            # Scene 1: Full-width PDF + Floating Bubble direct translation + ✨ AI SSE streaming + Copy
+            page.evaluate("window.__demoApi.setCaption('① 全宽阅读 + 悬浮气泡划词翻译：极速直译 & ✨ AI 实时流式精译')")
             select_pdf_phrase(page, "Extensive evaluations across three industrial testbeds")
-            page.wait_for_timeout(950)
-            move_and_click(page, "#pr-bubble-ai", 380)
-            page.wait_for_timeout(1550)
+            page.wait_for_timeout(850)
+            move_and_click(page, "#pr-bubble-ai", 340)
+            page.wait_for_timeout(1450)
             page.screenshot(path=str(SHOTS_DIR / "01-review-and-translate.png"))
-
-            # Scene 2: Word-style Redline directly inside the Floating Bubble!
-            page.evaluate("window.__demoApi.setCaption('② 悬浮气泡原地审阅批注：🔴一键删除线 · 🔵修改替换 · 🟡疑问讨论')")
-            select_pdf_phrase(page, "strict edge latency budgets")
+            move_and_click(page, "#pr-bubble-copy", 280)
             page.wait_for_timeout(420)
-            move_and_click(page, "#pr-bubble .pr-act-del", 360)
-            page.wait_for_timeout(680)
+
+            # Scene 2: All 4 Word-style Text Redlines directly in the Floating Bubble (🔴删除 / 🔵修改 / 🟢插入 / 🟡疑问)
+            page.evaluate("window.__demoApi.setCaption('② 悬浮气泡原地审阅：🔴免打字删除线 · 🔵修改 · 🟢插入 · 🟡疑问')")
+            select_pdf_phrase(page, "strict edge latency budgets")
+            page.wait_for_timeout(340)
+            move_and_click(page, "#pr-bubble .pr-act-del", 300)
+            page.wait_for_timeout(560)
 
             select_pdf_phrase(page, "achieves better accuracy")
-            page.wait_for_timeout(360)
-            page.locator("#pr-bubble-input").fill("请量化为“F1 提升 +3.2%”并补充引用 Table I")
-            page.wait_for_timeout(520)
-            move_and_click(page, "#pr-bubble .pr-act-mod", 360)
-            page.wait_for_timeout(680)
+            page.wait_for_timeout(300)
+            page.locator("#pr-bubble-input").fill("量化为“F1 提升 +3.2%”并补充引用 Table I")
+            page.wait_for_timeout(420)
+            move_and_click(page, "#pr-bubble .pr-act-mod", 300)
+            page.wait_for_timeout(560)
+
+            select_pdf_phrase(page, "multi-scale temporal dynamics")
+            page.wait_for_timeout(300)
+            page.locator("#pr-bubble-input").fill("在此后补充一句：兼顾高频振动瞬态与慢变温漂特征")
+            page.wait_for_timeout(420)
+            move_and_click(page, "#pr-bubble .pr-act-ins", 300)
+            page.wait_for_timeout(560)
 
             select_pdf_phrase(page, "cutting edge inference latency by 41.8%")
-            page.wait_for_timeout(360)
-            page.locator("#pr-bubble-input").fill("请先说明 41.8% 降幅对应的基线与硬件平台（暂不改稿）")
-            page.wait_for_timeout(480)
-            move_and_click(page, "#pr-bubble .pr-act-que", 360)
-            page.wait_for_timeout(680)
+            page.wait_for_timeout(300)
+            page.locator("#pr-bubble-input").fill("请先解释 41.8% 降幅对应的基线与硬件平台（暂不改稿）")
+            page.wait_for_timeout(420)
+            move_and_click(page, "#pr-bubble .pr-act-que", 300)
+            page.wait_for_timeout(560)
 
-            # Scene 3: Pin Note directly on Fig. 1 -> Floating Bubble pops next to Fig. 1!
-            page.evaluate("window.__demoApi.setCaption('③ 📌 图表定点贴便签：气泡原地落点批注 · 一键切右侧审阅总览')")
-            move_and_click(page, "#pr-btn-pin", 360)
+            # Scene 3: Pin Note directly on Fig. 1 diagram -> Bubble pops beside Fig. 1!
+            page.evaluate("window.__demoApi.setCaption('③ 📌 图表定点贴便签：任意坐标气泡批注 · 自动抓取图注与公式号')")
+            move_and_click(page, "#pr-btn-pin", 320)
             page_box = page.locator('.page[data-page-number="1"]').bounding_box()
             pin_x = page_box["x"] + page_box["width"] * 0.62
             pin_y = 415
@@ -714,7 +741,7 @@ def main():
                 const c = document.getElementById('demo-cursor');
                 c.style.left = x + 'px'; c.style.top = y + 'px';
             }""", [pin_x, pin_y])
-            page.wait_for_timeout(420)
+            page.wait_for_timeout(360)
             page.evaluate("""([x, y]) => {
                 const c = document.getElementById('demo-cursor');
                 c.classList.add('click');
@@ -724,37 +751,65 @@ def main():
                     target.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, clientX: x, clientY: y }));
                 }
             }""", [pin_x, pin_y])
-            page.wait_for_timeout(480)
-            page.locator("#pr-bubble-input").fill("Fig. 1 反馈箭头请标注与公式 (4) 一致的自适应参数 α")
-            page.wait_for_timeout(520)
-            move_and_click(page, "#pr-bubble .pr-act-mod", 360)
-            page.wait_for_timeout(720)
+            page.wait_for_timeout(420)
+            page.locator("#pr-bubble-input").fill("Fig. 1 反馈箭头请标注自适应参数 α")
+            page.wait_for_timeout(420)
+            move_and_click(page, "#pr-bubble .pr-act-mod", 300)
+            page.wait_for_timeout(580)
 
-            # Switch from Floating Bubble -> Sidebar to show unified review checklist!
-            move_and_click(page, "#pr-btn-mode", 380)
-            page.wait_for_timeout(850)
+            # Scene 4: Cycle Engines (Google -> AI Stream -> DeepL) + Open Sidebar + Preset Switch + Jump-to-Flash
+            page.evaluate("window.__demoApi.setCaption('④ 三引擎秒切 (Google / AI流式 / DeepL) · 一键展开审阅栏 & 场景预设')")
+            move_and_click(page, "#pr-btn-engine", 280)
+            page.wait_for_timeout(380)
+            move_and_click(page, "#pr-btn-engine", 280)
+            page.wait_for_timeout(380)
+            move_and_click(page, "#pr-btn-engine", 280)
+            page.wait_for_timeout(280)
+            move_and_click(page, "#pr-btn-mode", 320)
+            page.wait_for_timeout(650)
+
+            # Switch scenario preset (Paper/Response -> Proposal -> Paper/Response)
+            page.locator("#pr-preset-select").select_option("proposal")
+            page.wait_for_timeout(520)
+            page.locator("#pr-preset-select").select_option("paper_response")
+            page.wait_for_timeout(420)
+
+            # Click card #3 to demonstrate jump & pulse highlight
+            move_and_click(page, "#pr-anno-list .pr-anno-item:nth-child(3)", 320)
+            page.wait_for_timeout(650)
             page.screenshot(path=str(SHOTS_DIR / "02-ai-streaming-and-pin.png"))
 
-            # Scene 4: Auto-generated .review.md + AI prompt + Two-Way [x] Sync!
-            page.evaluate("window.__demoApi.setCaption('④ 自动实时生成 .review.md · 一键复制口令给 AI · 勾选 [x] 双向同步已解决')")
-            move_and_click(page, "#pr-btn-save", 360)
-            page.wait_for_timeout(700)
-            move_and_click(page, "#pr-btn-open-md", 360)
-            page.wait_for_timeout(1200)
+            # Scene 5: Copy AI Prompt + Open live .review.md + Two-Way [x] Sync + Zero-Lock Hot Reload
+            page.evaluate("window.__demoApi.setCaption('⑤ 自动生成 .review.md · 复制口令给 AI · 勾 [x] 双向同步已解决')")
+            move_and_click(page, "#pr-btn-save", 320)
+            page.wait_for_timeout(600)
+            move_and_click(page, "#pr-btn-open-md", 320)
+            page.wait_for_timeout(1050)
             page.evaluate("window.__demoApi.simulateAiResolve()")
-            page.wait_for_timeout(1700)
+            page.wait_for_timeout(1500)
             page.screenshot(path=str(SHOTS_DIR / "03-markdown-two-way-sync.png"))
 
-            # Close drawer and show resolved badges + AI resolution notes inside sidebar
+            # Scene 6: Close drawer -> Status Filter (Open / All) + Hide Done Highlights + Hot Reload
             page.evaluate("window.__demoApi.openMdDrawer(false)")
+            page.wait_for_timeout(500)
+            page.evaluate("window.__demoApi.setCaption('⑥ 筛选待处理 / 已解决 · 一键隐藏已解决高亮 · 编译零锁保页码热刷新')")
+            move_and_click(page, "#pr-filter-pending", 300)
+            page.wait_for_timeout(600)
+            move_and_click(page, "#pr-btn-hide-res", 300)
+            page.wait_for_timeout(850)
+            move_and_click(page, "#pr-btn-hide-res", 280)
+            move_and_click(page, "#pr-filter-all", 280)
+            page.evaluate("window.__demoApi.triggerSafeHotReloadToast()")
             page.wait_for_timeout(900)
 
-            # Scene 5: Instant EN | 中 Bilingual Switch
-            page.evaluate("window.__demoApi.setCaption('⑤ Instant EN | 中 Bilingual Switch · Zero-Lock PDF · Remote-SSH Native')")
-            move_and_click(page, "#pr-lang-toggle", 400)
-            page.wait_for_timeout(1500)
+            # Scene 7: Local-Only Privacy Mode (Ollama) + Instant EN | 中 Bilingual Switch
+            page.evaluate("window.__demoApi.setCaption('⑦ 🔒 Local-Only Privacy (Offline Ollama) · Instant EN | 中 Switch')")
+            page.evaluate("window.__demoApi.enableLocalOnlyBadge(true)")
+            page.wait_for_timeout(750)
+            move_and_click(page, "#pr-lang-toggle", 360)
+            page.wait_for_timeout(1450)
             page.screenshot(path=str(SHOTS_DIR / "04-bilingual-en-mode.png"))
-            page.wait_for_timeout(700)
+            page.wait_for_timeout(650)
 
             video_path = pathlib.Path(page.video.path())
             context.close()
