@@ -1,0 +1,235 @@
+{
+  "name": "pdfreview-ai",
+  "displayName": "PDFReview - Visual PDF Review & AI Translator",
+  "description": "%ext.description%",
+  "version": "0.1.0",
+  "publisher": "xd11012202",
+  "galleryBanner": {
+    "color": "#0b1324",
+    "theme": "dark"
+  },
+  "author": {
+    "name": "Xiangliang Xu",
+    "url": "https://github.com/JackWilson-AI"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JackWilson-AI/PDFReview.git"
+  },
+  "homepage": "https://github.com/JackWilson-AI/PDFReview#readme",
+  "bugs": {
+    "url": "https://github.com/JackWilson-AI/PDFReview/issues"
+  },
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "keywords": [
+    "pdf",
+    "pdf-viewer",
+    "pdf-review",
+    "annotation",
+    "redline",
+    "translator",
+    "ai-translator",
+    "ollama",
+    "markdown",
+    "latex",
+    "academic",
+    "claude-code",
+    "cursor",
+    "antigravity",
+    "remote-ssh"
+  ],
+  "categories": [
+    "Education",
+    "Visualization",
+    "Other"
+  ],
+  "engines": {
+    "vscode": "^1.70.0"
+  },
+  "extensionKind": [
+    "ui",
+    "workspace"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onCustomEditor:pdfreview.viewer",
+    "onCommand:pdfreview.setDefaultViewer",
+    "onCommand:pdfreview.openSettings",
+    "onCommand:pdfreview.openReviewMarkdown"
+  ],
+  "main": "./src/extension.js",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "package": "node scripts/package-vsix.js"
+  },
+  "contributes": {
+    "capabilities": {
+      "untrustedWorkspaces": {
+        "supported": true
+      }
+    },
+    "commands": [
+      {
+        "command": "pdfreview.setDefaultViewer",
+        "title": "%cmd.setDefaultViewer%",
+        "category": "PDFReview"
+      },
+      {
+        "command": "pdfreview.openSettings",
+        "title": "%cmd.openSettings%",
+        "category": "PDFReview"
+      },
+      {
+        "command": "pdfreview.openReviewMarkdown",
+        "title": "%cmd.openReviewMarkdown%",
+        "category": "PDFReview"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "pdfreview.viewer",
+        "displayName": "%editor.displayName%",
+        "priority": "default",
+        "selector": [
+          {
+            "filenamePattern": "*.pdf"
+          }
+        ]
+      }
+    ],
+    "configuration": {
+      "type": "object",
+      "title": "PDFReview",
+      "properties": {
+        "pdfreview.locale": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "en",
+            "zh-CN"
+          ],
+          "enumDescriptions": [
+            "%cfg.locale.auto%",
+            "%cfg.locale.en%",
+            "%cfg.locale.zh%"
+          ],
+          "default": "auto",
+          "description": "%cfg.locale.desc%"
+        },
+        "pdfreview.defaultScale": {
+          "type": "string",
+          "default": "page-width",
+          "description": "%cfg.defaultScale.desc%"
+        },
+        "pdfreview.privacy.localOnlyMode": {
+          "type": "boolean",
+          "default": false,
+          "description": "%cfg.privacy.localOnlyMode.desc%"
+        },
+        "pdfreview.translation.enabledByDefault": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.translation.enabledByDefault.desc%"
+        },
+        "pdfreview.translation.targetLang": {
+          "type": "string",
+          "default": "auto",
+          "description": "%cfg.translation.targetLang.desc%"
+        },
+        "pdfreview.translation.defaultEngine": {
+          "type": "string",
+          "enum": [
+            "google",
+            "openai",
+            "deepl"
+          ],
+          "enumDescriptions": [
+            "%cfg.translation.engine.google%",
+            "%cfg.translation.engine.openai%",
+            "%cfg.translation.engine.deepl%"
+          ],
+          "default": "google",
+          "description": "%cfg.translation.defaultEngine.desc%"
+        },
+        "pdfreview.translation.openai.baseUrl": {
+          "type": "string",
+          "default": "",
+          "description": "%cfg.translation.openai.baseUrl.desc%"
+        },
+        "pdfreview.translation.openai.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "%cfg.translation.openai.apiKey.desc%"
+        },
+        "pdfreview.translation.openai.model": {
+          "type": "string",
+          "default": "",
+          "description": "%cfg.translation.openai.model.desc%"
+        },
+        "pdfreview.translation.openai.systemPrompt": {
+          "type": "string",
+          "default": "",
+          "description": "%cfg.translation.openai.systemPrompt.desc%"
+        },
+        "pdfreview.translation.openai.stream": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.translation.openai.stream.desc%"
+        },
+        "pdfreview.translation.openai.timeoutMs": {
+          "type": "number",
+          "default": 30000,
+          "description": "%cfg.translation.openai.timeoutMs.desc%"
+        },
+        "pdfreview.translation.deepl.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "%cfg.translation.deepl.apiKey.desc%"
+        },
+        "pdfreview.review.preset": {
+          "type": "string",
+          "enum": [
+            "general",
+            "paper_response",
+            "thesis",
+            "proposal"
+          ],
+          "enumDescriptions": [
+            "%cfg.review.preset.general%",
+            "%cfg.review.preset.paper_response%",
+            "%cfg.review.preset.thesis%",
+            "%cfg.review.preset.proposal%"
+          ],
+          "default": "general",
+          "description": "%cfg.review.preset.desc%"
+        },
+        "pdfreview.review.autoSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.review.autoSave.desc%"
+        },
+        "pdfreview.review.saveDir": {
+          "type": "string",
+          "default": "",
+          "description": "%cfg.review.saveDir.desc%"
+        },
+        "pdfreview.review.sortByPage": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.review.sortByPage.desc%"
+        },
+        "pdfreview.review.customAiRules": {
+          "type": "string",
+          "default": "",
+          "description": "%cfg.review.customAiRules.desc%"
+        },
+        "pdfreview.review.customClipboardPrompt": {
+          "type": "string",
+          "default": "",
+          "description": "%cfg.review.customClipboardPrompt.desc%"
+        }
+      }
+    }
+  }
+}

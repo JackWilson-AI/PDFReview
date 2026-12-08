@@ -1,0 +1,11 @@
+.git/**
+.github/**
+.vscode/**
+demo/**
+test/**
+scripts/**
+media/demo.gif
+media/social-preview.png
+media/screenshots/**
+*.vsix
+*.map
