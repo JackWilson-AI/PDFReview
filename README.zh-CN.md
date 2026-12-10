@@ -6,8 +6,10 @@
 
 **面向论文修改稿、审稿回复信、大论文与项目方案的 VS Code 可视化 PDF 审阅与双轨实时翻译扩展（中/英双语 · 本地隐私模式 · Remote-SSH 原生）**
 
-[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/xd11012202.pdfreview-ai?style=flat-square&label=VS%20Code%20Marketplace&color=007acc)](https://marketplace.visualstudio.com/items?itemName=xd11012202.pdfreview-ai)
+[![VS Code Marketplace](https://vsmarketplacebadges.dev/version-short/xd11012202.pdfreview-ai.svg?style=flat-square&label=VS%20Code%20Marketplace&color=007acc)](https://marketplace.visualstudio.com/items?itemName=xd11012202.pdfreview-ai)
+[![VS Code Installs](https://vsmarketplacebadges.dev/installs-short/xd11012202.pdfreview-ai.svg?style=flat-square&label=VS%20Code%20Installs&color=0f766e)](https://marketplace.visualstudio.com/items?itemName=xd11012202.pdfreview-ai)
 [![Open VSX Registry](https://img.shields.io/open-vsx/v/xd11012202/pdfreview-ai?style=flat-square&label=Open%20VSX&color=a60ee5&logo=eclipseide)](https://open-vsx.org/extension/xd11012202/pdfreview-ai)
+[![Open VSX Downloads](https://img.shields.io/open-vsx/dt/xd11012202/pdfreview-ai?style=flat-square&label=Open%20VSX%20Downloads&color=7c3aed)](https://open-vsx.org/extension/xd11012202/pdfreview-ai)
 [![GitHub Stars](https://img.shields.io/github/stars/JackWilson-AI/PDFReview?style=flat-square&color=eab308)](https://github.com/JackWilson-AI/PDFReview/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 [![Local-Only Privacy](https://img.shields.io/badge/privacy-Local--Only%20%26%20Ollama-15803d?style=flat-square)](#本地隐私模式与安全边界)
