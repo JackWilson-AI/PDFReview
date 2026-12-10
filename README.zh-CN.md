@@ -14,7 +14,7 @@
 [![Bilingual](https://img.shields.io/badge/i18n-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-2563eb?style=flat-square)](#核心特性)
 [![Remote-SSH](https://img.shields.io/badge/Remote--SSH-native-7c3aed?style=flat-square)](#核心特性)
 
-[English](./README.md) · **简体中文** · [更新日志](./CHANGELOG.md) · [姊妹项目：MarkReview](https://github.com/JackWilson-AI/MarkReview)
+[English](./README.md) · **简体中文** · [更新日志](./CHANGELOG.md) · [参与共创](./CONTRIBUTING.md) · [社区讨论](https://github.com/JackWilson-AI/PDFReview/discussions) · [姊妹项目：MarkReview](https://github.com/JackWilson-AI/MarkReview)
 
 </div>
 
@@ -128,6 +128,20 @@
 
 如果你同时在 VS Code 中撰写/审改 **Markdown** 文档并需要公式形式化验算（`SymPy` / `Z3` / `Lean 4`），欢迎体验姊妹插件 **[MarkReview](https://github.com/JackWilson-AI/MarkReview)**（`xd11012202.markreview-ai`）！
 
+## 欢迎共创与贡献者
+
+**PDFReview** 长期欢迎有实质性贡献的开源共创者！无论是接入更多翻译引擎、优化中英文/公式 PDF 清洗规则、扩展导出格式、新增界面语言，还是修复 Bug 与完善文档：
+
+- 请先查看 **[贡献与共创指南（CONTRIBUTING.md）](./CONTRIBUTING.md)**（零依赖、`F5` 一键调试、`npm test` 即可验证）。
+- 欢迎认领带有 [`good first issue`](https://github.com/JackWilson-AI/PDFReview/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) / [`help wanted`](https://github.com/JackWilson-AI/PDFReview/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) 标签的任务，或在 **[Discussions 讨论区](https://github.com/JackWilson-AI/PDFReview/discussions)** 发起功能共创与讨论。
+- 每一份合入 `main` 分支的 Pull Request 都会**自动计入 GitHub 官方「贡献者」列表**与下方贡献者墙：
+
+<a href="https://github.com/JackWilson-AI/PDFReview/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=JackWilson-AI/PDFReview" alt="PDFReview 贡献者" />
+</a>
+
+---
+
 ## 开源协议与致谢
 
-本项目基于 **[MIT License](./LICENSE)** 开源，使用 [Mozilla PDF.js](https://github.com/mozilla/pdf.js)（Apache-2.0）并致谢 [vscode-pdf](https://github.com/tomoki1207/vscode-pdfviewer)（MIT）的自定义阅读器架构启发。如果 **PDFReview** 帮到了你的论文修改与技术审阅，欢迎点一颗 **⭐ Star**！
+本项目基于 **[MIT License](./LICENSE)** 开源（第三方开源声明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)），使用 [Mozilla PDF.js](https://github.com/mozilla/pdf.js)（Apache-2.0）并致谢 [vscode-pdf](https://github.com/tomoki1207/vscode-pdfviewer)（MIT）的自定义阅读器架构启发。如果 **PDFReview** 帮到了你的论文修改与技术审阅，欢迎点一颗 **⭐ Star**！

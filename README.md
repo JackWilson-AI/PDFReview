@@ -14,7 +14,7 @@
 [![Bilingual](https://img.shields.io/badge/i18n-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-2563eb?style=flat-square)](#key-features)
 [![Remote-SSH](https://img.shields.io/badge/Remote--SSH-native-7c3aed?style=flat-square)](#key-features)
 
-**English** · [简体中文](./README.zh-CN.md) · [Changelog](./CHANGELOG.md) · [Sister Project: MarkReview](https://github.com/JackWilson-AI/MarkReview)
+**English** · [简体中文](./README.zh-CN.md) · [Changelog](./CHANGELOG.md) · [Contributing](./CONTRIBUTING.md) · [Discussions](https://github.com/JackWilson-AI/PDFReview/discussions) · [Sister Project: MarkReview](https://github.com/JackWilson-AI/MarkReview)
 
 </div>
 
@@ -135,6 +135,20 @@ npm run package # Build pdfreview-ai-0.1.0.vsix
 
 Reviewing **Markdown** documents with inline redlining and formal math verification (`SymPy` / `Z3` / `Lean 4`)? Check out our sister extension **[MarkReview](https://github.com/JackWilson-AI/MarkReview)** (`xd11012202.markreview-ai`)!
 
+## Co-Creation & Contributors
+
+**PDFReview** welcomes open-source co-creators! Whether you want to add a new translation engine, improve CJK/LaTeX text cleaning, build new export formats, localize the UI, or report bugs:
+
+- Read the **[Contributing Guide](./CONTRIBUTING.md)** for local setup (`F5` debug, `npm test`, zero-dependency architecture).
+- Claim an open task labeled [`good first issue`](https://github.com/JackWilson-AI/PDFReview/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) / [`help wanted`](https://github.com/JackWilson-AI/PDFReview/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22), or pitch ideas in **[Discussions](https://github.com/JackWilson-AI/PDFReview/discussions)**.
+- Every merged PR is automatically credited in GitHub's **Contributors** list and below:
+
+<a href="https://github.com/JackWilson-AI/PDFReview/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=JackWilson-AI/PDFReview" alt="PDFReview Contributors" />
+</a>
+
+---
+
 ## License & Acknowledgments
 
-Released under the **[MIT License](./LICENSE)**. Built with [Mozilla PDF.js](https://github.com/mozilla/pdf.js) (Apache-2.0) and inspired by the custom-editor viewer architecture of [vscode-pdf](https://github.com/tomoki1207/vscode-pdfviewer) (MIT).
+Released under the **[MIT License](./LICENSE)** (see also [Third-Party Notices](./THIRD_PARTY_NOTICES.md)). Built with [Mozilla PDF.js](https://github.com/mozilla/pdf.js) (Apache-2.0) and inspired by the custom-editor viewer architecture of [vscode-pdf](https://github.com/tomoki1207/vscode-pdfviewer) (MIT).

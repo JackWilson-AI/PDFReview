@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test & Validate (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Syntax check source and test JS files
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const cp = require("node:child_process");
+            function walk(dir) {
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) walk(full);
+                else if (entry.name.endsWith(".js")) {
+                  cp.execFileSync(process.execPath, ["--check", full], { stdio: "inherit" });
+                }
+              }
+            }
+            walk("src");
+            walk("test");
+            console.log("JS syntax check passed.");
+          '
+
+      - name: Validate manifest and NLS localization files
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const en = JSON.parse(fs.readFileSync("package.nls.json", "utf8"));
+            const zh = JSON.parse(fs.readFileSync("package.nls.zh-cn.json", "utf8"));
+            const refs = [...JSON.stringify(pkg).matchAll(/%([a-zA-Z0-9_.-]+)%/g)].map(m => m[1]);
+            for (const key of new Set(refs)) {
+              if (!(key in en)) throw new Error("Missing key in package.nls.json: " + key);
+              if (!(key in zh)) throw new Error("Missing key in package.nls.zh-cn.json: " + key);
+            }
+            console.log("Validated " + new Set(refs).size + " NLS keys across en and zh-cn.");
+          '
+
+      - name: Run unit tests
+        run: npm test
