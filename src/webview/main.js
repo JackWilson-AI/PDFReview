@@ -84,8 +84,10 @@
       toggleOff: "Select: OFF",
       modeSidebar: "Sidebar",
       modeBubble: "Bubble",
-      pinBtn: "📌 Pin",
-      pinActive: "📌 Click PDF (Esc)",
+      pinBtn: "▭ Box / Pin",
+      pinActive: "▭ Drag Box / Click (Esc)",
+      mathBtn: "∑ Formula",
+      latexBtn: "</> LaTeX",
       localOnlyBadge: "🔒 Local-Only",
       copyPromptBtn: (n, dirty) => `📋 Copy AI Prompt (${n}${dirty ? "*" : ""})`,
       copyPromptShort: "📋 Copy Prompt",
@@ -113,8 +115,48 @@
         modify: "🔵 Modify",
         insert: "🟢 Insert",
         question: "🟡 Question",
-        pin: "📌 Pin"
+        pin: "📌 Pin",
+        region: "▭ Region"
       },
+      regionTypes: {
+        figure: "🖼️ Figure",
+        table: "📊 Table",
+        equation: "∑ Equation",
+        area: "▭ Region"
+      },
+      regionLocation: "▭ Region Box",
+      regionPrompt: "▭ Region captured! Pick Figure/Table/Equation below, enter your comment and press Enter:",
+      regionUpdatedToast: "▭ Region box updated & synced",
+      popSaveBtn: "Save",
+      popCancelBtn: "Cancel",
+      popFormulaBtn: "∑",
+      popLatexBtn: "</>",
+      popResolveTitle: "Toggle Resolved",
+      popEditTitle: "Edit Comment",
+      popFormulaTitle: "Visual Formula Editor (MathLive)",
+      popLatexTitle: "Jump to LaTeX Source",
+      popDeleteTitle: "Delete Comment",
+      mathModalTitle: "∑ Visual Formula Editor (MathLive)",
+      mathDraftPill: "📝 Review Formula Draft",
+      mathSearchingPill: "🔎 Locating .tex equation…",
+      mathLinkedPill: (file, line) => `📄 ${file}:${line}`,
+      mathLatexLabel: "Live LaTeX Source (two-way synced with visual editor above)",
+      mathKbdBtn: "⌨ Math Keyboard",
+      mathApplyTexBtn: "✅ Write Back to .tex",
+      mathBuildTexBtn: "⚡ Rebuild PDF",
+      mathSaveAnnoBtn: "📝 Attach to Review / .review.md",
+      mathCopyBtn: "📋 Copy LaTeX",
+      mathSavedTexToast: (file, line, logged) => logged
+        ? `✅ Updated ${file}:${line} & logged work trail to .review.md`
+        : `✅ Updated ${file}:${line} (Ctrl+Z undoable)`,
+      latexTrailHeader: (pending, total) => `📝 LaTeX Edit Trail (${pending} to audit / ${total})`,
+      latexTrailSyncedToast: (file) => `📝 Logged ${file} edits into .review.md for AI audit`,
+      latexTrailMathOrigin: "∑ MathLive",
+      latexTrailManualOrigin: "✏️ .tex Edit",
+      mathAttachedToast: "✅ Formula attached & synced to .review.md",
+      mathEmptyToast: "✏️ Enter a formula first.",
+      latexOpenedToast: (file, line) => `</> Opened ${file}:${line} side-by-side`,
+      formulaNoteDefault: "Update equation as specified below.",
       listHeader: (pending, total) => `Review List (${pending} open / ${total})`,
       syncOk: "✓ .review.md synced",
       syncDirty: "● Syncing…",
@@ -138,7 +180,7 @@
       pinLocation: "📌 Page Pin Note",
       pinNearbyPrefix: "Nearby text/caption: ",
       pinPrompt: "📌 Pin placed! Enter your comment for this figure/equation/layout below and press Enter:",
-      pinToast: "📌 Click any figure, equation, table, or margin to place a pin (Esc to cancel)",
+      pinToast: "▭ Drag a rectangle over any figure, table, or equation, or single-click to pin (Esc to cancel)",
       needSelectionToast: "⚠️ Select text on the PDF or click 📌 Pin first.",
       needCommentToast: "✏️ Enter a comment before clicking Modify / Insert / Pin (Delete & Question allow empty).",
       addedToast: (n, label) => `Added #${n} ${label} (auto-synced to .review.md)`,
@@ -171,8 +213,10 @@
       toggleOff: "划词: 关",
       modeSidebar: "右侧栏",
       modeBubble: "气泡",
-      pinBtn: "📌 贴便签",
-      pinActive: "📌 点击落点 (Esc)",
+      pinBtn: "▭ 框图/便签",
+      pinActive: "▭ 拖框/点针 (Esc)",
+      mathBtn: "∑ 公式",
+      latexBtn: "</> LaTeX",
       localOnlyBadge: "🔒 本地隐私",
       copyPromptBtn: (n, dirty) => `📋 复制AI口令 (${n}${dirty ? "*" : ""})`,
       copyPromptShort: "📋 复制AI口令",
@@ -200,8 +244,48 @@
         modify: "🔵 修改",
         insert: "🟢 插入",
         question: "🟡 疑问",
-        pin: "📌 便签"
+        pin: "📌 便签",
+        region: "▭ 框选"
       },
+      regionTypes: {
+        figure: "🖼️ 图片",
+        table: "📊 表格",
+        equation: "∑ 公式",
+        area: "▭ 区域"
+      },
+      regionLocation: "▭ 图表/区域框选",
+      regionPrompt: "▭ 已框选区域！可在下方切换图片/表格/公式标签，输入批注意见后回车：",
+      regionUpdatedToast: "▭ 框选区域已修正并自动同步",
+      popSaveBtn: "保存",
+      popCancelBtn: "取消",
+      popFormulaBtn: "∑",
+      popLatexBtn: "</>",
+      popResolveTitle: "标记已解决 / 恢复",
+      popEditTitle: "原地修改批注",
+      popFormulaTitle: "可视化公式编辑器 (MathLive)",
+      popLatexTitle: "分屏定位 LaTeX 源码",
+      popDeleteTitle: "删除此批注",
+      mathModalTitle: "∑ 可视化公式编辑器 (MathLive)",
+      mathDraftPill: "📝 审阅公式草稿",
+      mathSearchingPill: "🔎 正在定位 .tex 源公式…",
+      mathLinkedPill: (file, line) => `📄 ${file}:${line}`,
+      mathLatexLabel: "实时 LaTeX 代码（与上方所见即所得公式双向同步）",
+      mathKbdBtn: "⌨ 完整数学键盘",
+      mathApplyTexBtn: "✅ 直接写回 .tex 源码",
+      mathBuildTexBtn: "⚡ 重编 PDF",
+      mathSaveAnnoBtn: "📝 写入批注 / .review.md",
+      mathCopyBtn: "📋 复制 LaTeX",
+      mathSavedTexToast: (file, line, logged) => logged
+        ? `✅ 已写回 ${file}:${line} 并记入 .review.md 供 AI 审查`
+        : `✅ 已精准写回 ${file}:${line}（支持 Ctrl+Z 撤回）`,
+      latexTrailHeader: (pending, total) => `📝 LaTeX 修改痕迹 (${pending}待审 / 共${total})`,
+      latexTrailSyncedToast: (file) => `📝 已将 ${file} 的修改痕迹同步至 .review.md 供 AI 审查`,
+      latexTrailMathOrigin: "∑ MathLive 直写",
+      latexTrailManualOrigin: "✏️ .tex 手改",
+      mathAttachedToast: "✅ 公式已写入批注并自动同步 .review.md",
+      mathEmptyToast: "✏️ 请先在上方输入或编辑公式",
+      latexOpenedToast: (file, line) => `</> 已分屏定位到 ${file}:${line}`,
+      formulaNoteDefault: "请按下方公式修改此处推导/表达式。",
       listHeader: (pending, total) => `审阅清单 (${pending}待办 / 共${total})`,
       syncOk: "✓ .review.md 已同步",
       syncDirty: "● 同步中…",
@@ -225,7 +309,7 @@
       pinLocation: "📌 页面定点便签",
       pinNearbyPrefix: "附近文本/图注: ",
       pinPrompt: "📌 已锁定页面落点，请在下方输入针对该图表/公式/版式的批注并回车：",
-      pinToast: "📌 请在任意图片、公式、表格或空白处单击落点（按 Esc 取消）",
+      pinToast: "▭ 按住左键拖拽框选图片/表格/公式，或单击直接贴便签（按 Esc 取消）",
       needSelectionToast: "⚠️ 请先在 PDF 上划选文字，或点顶部【📌贴便签】单击页面！",
       needCommentToast: "✏️ 请先填写修改/插入/便签要求后再提交（🔴删除与🟡疑问支持免填一键添加）",
       addedToast: (n, label) => `已添加 #${n} ${label}（已自动同步 .review.md）`,
@@ -267,6 +351,7 @@
     openaiModel: "",
     deeplConfigured: false,
     autoSave: true,
+    captureRegionSnapshots: true,
     preset: "general",
     presets: []
   };
@@ -282,6 +367,7 @@
   let saveSeq       = 0;
 
   let reqSeq          = 0;
+  let mathReqSeq      = 0;
   let lastCleanSel    = "";
   let lastTransSource = "";
   let lastMouseX      = 200;
@@ -289,7 +375,27 @@
 
   let pendingTarget = null;
   let annotations   = [];
-  let activeCardState = { mode: "idle" }; // idle | pin | ready | editing | translated | error
+  let latexEdits    = [];
+  let activeCardState = { mode: "idle" }; // idle | pin | region | ready | editing | translated | error
+
+  // Feature 1: Bubble Mode In-Place Annotation Popover state
+  let activePopoverId = null;
+  let popoverEditMode = false;
+  let popoverEditKind = "modify";
+  let popoverEditElType = "figure";
+  let popoverPinnedOpen = false;
+  let popoverHideTimer = null;
+  let popoverLastRect = null;
+
+  // Feature 2: Visual MathLive Formula Modal state
+  let mathModalOpen = false;
+  let mathTargetAnnotationId = null;
+  let mathLinkedSource = null; // { fileUriStr, displayFile, block }
+  let mathUserEdited = false;
+
+  // Feature 3: Live Rubber-band Region Draw state
+  let regionDragState = null;
+  let isTransformingRegion = false;
 
   function T() {
     return UI_TEXT[runtimeConfig.locale === "zh-CN" ? "zh-CN" : "en"];
@@ -340,9 +446,163 @@
     if (Array.isArray(it.pageRects) && it.pageRects[0] && it.pageRects[0].rects && it.pageRects[0].rects[0]) {
       return it.pageRects[0].rects[0].y || 0;
     }
-    if (Array.isArray(it.rects) && it.rects[0]) return it.rects[0].y || 0;
+    if (it.rects && it.rects[0]) return it.rects[0].y || 0;
+    if (it.region && it.region.y !== undefined) return it.region.y || 0;
     if (it.pinY !== undefined) return it.pinY || 0;
     return 0;
+  }
+
+  function getItemCenterPct(it) {
+    if (it.region && typeof it.region === "object") {
+      return {
+        xPct: Math.min(0.98, Math.max(0.02, (it.region.x || 0) + (it.region.w || 0) * 0.5)),
+        yPct: Math.min(0.98, Math.max(0.02, (it.region.y || 0) + (it.region.h || 0) * 0.5))
+      };
+    }
+    const r0 = (Array.isArray(it.pageRects) && it.pageRects[0] && it.pageRects[0].rects && it.pageRects[0].rects[0])
+      || (Array.isArray(it.rects) && it.rects[0]);
+    if (r0) {
+      return {
+        xPct: Math.min(0.98, Math.max(0.02, (r0.x || 0) + (r0.w || 0) * 0.5)),
+        yPct: Math.min(0.98, Math.max(0.02, (r0.y || 0) + (r0.h || 0) * 0.5))
+      };
+    }
+    return {
+      xPct: it.pinX !== undefined ? it.pinX : 0.5,
+      yPct: it.pinY !== undefined ? it.pinY : 0.5
+    };
+  }
+
+  function getPagePdfDimensionsPt(pageNum) {
+    try {
+      if (window.PDFViewerApplication && PDFViewerApplication.pdfViewer) {
+        const pv = PDFViewerApplication.pdfViewer.getPageView((Number(pageNum) || 1) - 1);
+        if (pv && pv.viewport && pv.viewport.scale) {
+          return {
+            pageWidthPt: +(pv.viewport.width / pv.viewport.scale).toFixed(2),
+            pageHeightPt: +(pv.viewport.height / pv.viewport.scale).toFixed(2)
+          };
+        }
+      }
+    } catch (_) {}
+    return { pageWidthPt: 595.28, pageHeightPt: 841.89 };
+  }
+
+  function formatItemKindLabel(it) {
+    const t = T();
+    if (it.kind === "region") {
+      return (t.regionTypes && t.regionTypes[it.elementType]) || t.kindLabels.region;
+    }
+    return t.kindLabels[it.kind] || "";
+  }
+
+  function formatRegionBadgeShort(it, num) {
+    const icon = it.elementType === "figure" ? "🖼️"
+      : it.elementType === "table" ? "📊"
+        : it.elementType === "equation" ? "∑"
+          : "▭";
+    const lbl = it.regionLabel ? ` ${it.regionLabel.slice(0, 14)}` : "";
+    return `${it.resolved ? "✓ " : ""}${icon} #${num}${lbl}`;
+  }
+
+  function renderFormulaInto(containerEl, latex) {
+    if (!containerEl || !latex) return;
+    const trimmed = String(latex).trim();
+    if (!trimmed) return;
+    try {
+      if (window.MathLive && typeof window.MathLive.convertLatexToMarkup === "function") {
+        containerEl.innerHTML = window.MathLive.convertLatexToMarkup(trimmed);
+        return;
+      }
+    } catch (_) {}
+    const code = document.createElement("code");
+    code.className = "pr-formula-chip-code";
+    code.textContent = trimmed;
+    containerEl.innerHTML = "";
+    containerEl.appendChild(code);
+  }
+
+  function detectRegionMeta(pageEl, region) {
+    const pageRect = pageEl.getBoundingClientRect();
+    const boxLeft = pageRect.left + region.x * pageRect.width;
+    const boxRight = pageRect.left + (region.x + region.w) * pageRect.width;
+    const boxTop = pageRect.top + region.y * pageRect.height;
+    const boxBottom = pageRect.top + (region.y + region.h) * pageRect.height;
+
+    const inside = [];
+    const captionBand = [];
+    pageEl.querySelectorAll(".textLayer span").forEach((sp) => {
+      const r = sp.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      const text = (sp.textContent || "").trim();
+      if (!text) return;
+      const cx = (r.left + r.right) * 0.5;
+      const cy = (r.top + r.bottom) * 0.5;
+      if (cx >= boxLeft - 14 && cx <= boxRight + 14 && cy >= boxTop - 10 && cy <= boxBottom + 10) {
+        inside.push(text);
+      } else if (cx >= boxLeft - 24 && cx <= boxRight + 24 && cy >= boxTop - 44 && cy <= boxBottom + 56) {
+        captionBand.push(text);
+      }
+    });
+
+    const insideText = cleanPdfText(inside.join(" "));
+    const bandText = cleanPdfText(captionBand.join(" "));
+    const combined = `${bandText} ${insideText}`.trim();
+
+    let elementType = "area";
+    let regionLabel = "";
+
+    const figM = combined.match(/(?:Fig(?:ure)?\.?\s*|图\s*)(\d+|[IVXLC]+)/i);
+    const tabM = combined.match(/(?:Table\.?\s*|Tab\.?\s*|表\s*)(\d+|[IVXLC]+)/i);
+    const eqM = combined.match(/(?:Eq(?:uation)?\.?\s*\(?|式\s*\(?)(\d+)\)?/i) || insideText.match(/\((\d{1,3})\)\s*$/);
+
+    if (figM) {
+      elementType = "figure";
+      regionLabel = figM[0].trim();
+    } else if (tabM) {
+      elementType = "table";
+      regionLabel = tabM[0].trim();
+    } else if (eqM || /[∑∫∂≈≤≥≠∈ℝ∀∃αβγδθλμσω]/.test(insideText)) {
+      elementType = "equation";
+      regionLabel = eqM ? `Eq. (${eqM[1]})` : "";
+    } else if (insideText.length < 40 && region.w > 0.16 && region.h > 0.08) {
+      // Visually sparse graphical area -> very likely a figure/diagram
+      elementType = "figure";
+    }
+
+    const nearby = (bandText || insideText).slice(0, 150);
+    return {
+      elementType,
+      regionLabel,
+      nearbyText: nearby
+    };
+  }
+
+  function cropPageCanvasRegion(pageEl, region) {
+    try {
+      if (!runtimeConfig.captureRegionSnapshots) return "";
+      const srcCanvas = pageEl && pageEl.querySelector(".canvasWrapper canvas");
+      if (!srcCanvas || !srcCanvas.width || !srcCanvas.height) return "";
+      const sx = Math.max(0, Math.floor(region.x * srcCanvas.width));
+      const sy = Math.max(0, Math.floor(region.y * srcCanvas.height));
+      const sw = Math.max(8, Math.min(srcCanvas.width - sx, Math.ceil(region.w * srcCanvas.width)));
+      const sh = Math.max(8, Math.min(srcCanvas.height - sy, Math.ceil(region.h * srcCanvas.height)));
+      const maxDim = 1100;
+      const ratio = Math.min(1, maxDim / Math.max(sw, sh));
+      const dw = Math.max(8, Math.round(sw * ratio));
+      const dh = Math.max(8, Math.round(sh * ratio));
+
+      const out = document.createElement("canvas");
+      out.width = dw;
+      out.height = dh;
+      const ctx = out.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, dw, dh);
+      ctx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, dw, dh);
+      return out.toDataURL("image/png");
+    } catch (_) {
+      return "";
+    }
   }
 
   function mergePageRects(rawRects, pageRect) {
@@ -516,6 +776,175 @@
     };
   }
 
+  function deleteAnnotationById(id) {
+    const existing = annotations.find((x) => x.id === id);
+    if (existing && existing.snapshotPath && vscodeApi) {
+      vscodeApi.postMessage({ type: "delete-region-snapshot", snapshotPath: existing.snapshotPath });
+    }
+    annotations = annotations.filter((x) => x.id !== id);
+    if (activePopoverId === id) closeAnnotationPopover();
+    renderAllVisiblePages();
+    scheduleAutoSave();
+  }
+
+  function toggleAnnotationResolved(id) {
+    const it = annotations.find((x) => x.id === id);
+    if (!it) return;
+    it.resolved = !it.resolved;
+    renderAllVisiblePages();
+    scheduleAutoSave();
+    if (activePopoverId === id) renderPopoverContent();
+  }
+
+  function triggerOpenLatexSource(query = {}) {
+    if (!vscodeApi) return;
+    const pageNum = query.page || (window.PDFViewerApplication && PDFViewerApplication.pdfViewer ? PDFViewerApplication.pdfViewer.currentPageNumber : 1);
+    const dims = getPagePdfDimensionsPt(pageNum);
+    // In split mode, prefer bubble display so the PDF half isn't squeezed by the sidebar
+    if (query.autoBubble && displayMode === "sidebar") {
+      displayMode = "bubble";
+      refreshUiMode();
+    }
+    vscodeApi.postMessage({
+      type: "open-latex-source",
+      page: pageNum,
+      xPct: query.xPct,
+      yPct: query.yPct,
+      pageWidthPt: dims.pageWidthPt,
+      pageHeightPt: dims.pageHeightPt,
+      selectedText: query.selectedText || "",
+      contextBefore: query.contextBefore || "",
+      contextAfter: query.contextAfter || "",
+      regionLabel: query.regionLabel || "",
+      elementType: query.elementType || "",
+      annotationId: query.annotationId || "",
+      allowMainFallback: Boolean(query.allowMainFallback)
+    });
+  }
+
+  function bindBadgePopoverHover(el, id) {
+    el.addEventListener("mouseenter", () => {
+      if (displayMode !== "bubble") return;
+      if (popoverEditMode && activePopoverId) return;
+      clearTimeout(popoverHideTimer);
+      openAnnotationPopover(id, el.getBoundingClientRect(), { pinned: false, editMode: false });
+    });
+    el.addEventListener("mouseleave", () => {
+      if (popoverPinnedOpen || popoverEditMode) return;
+      clearTimeout(popoverHideTimer);
+      popoverHideTimer = setTimeout(() => {
+        if (!popoverPinnedOpen && !popoverEditMode) closeAnnotationPopover();
+      }, 240);
+    });
+  }
+
+  function attachRegionMoveResize(boxEl, badgeEl, pageEl, it) {
+    const itId = it.id;
+    const startTransform = (mode, startEvent) => {
+      startEvent.preventDefault();
+      startEvent.stopPropagation();
+      const pageRect = pageEl.getBoundingClientRect();
+      const liveStart = annotations.find((a) => a.id === itId) || it;
+      const orig = Object.assign({}, liveStart.region);
+      let curRegion = Object.assign({}, orig);
+      const sx = startEvent.clientX;
+      const sy = startEvent.clientY;
+      let moved = false;
+      isTransformingRegion = true;
+
+      const onMove = (ev) => {
+        const dxPx = ev.clientX - sx;
+        const dyPx = ev.clientY - sy;
+        if (!moved && Math.hypot(dxPx, dyPx) < 4) return;
+        moved = true;
+        closeAnnotationPopover();
+        const dx = dxPx / pageRect.width;
+        const dy = dyPx / pageRect.height;
+
+        let { x, y, w, h } = orig;
+        const minW = 0.025;
+        const minH = 0.02;
+        if (mode === "move") {
+          x = Math.max(0, Math.min(1 - w, x + dx));
+          y = Math.max(0, Math.min(1 - h, y + dy));
+        } else {
+          if (mode.includes("e")) {
+            w = Math.max(minW, Math.min(1 - x, w + dx));
+          }
+          if (mode.includes("s")) {
+            h = Math.max(minH, Math.min(1 - y, h + dy));
+          }
+          if (mode.includes("w")) {
+            const nextX = Math.max(0, Math.min(x + w - minW, x + dx));
+            w = w + (x - nextX);
+            x = nextX;
+          }
+          if (mode.includes("n")) {
+            const nextY = Math.max(0, Math.min(y + h - minH, y + dy));
+            h = h + (y - nextY);
+            y = nextY;
+          }
+        }
+        curRegion = {
+          x: +x.toFixed(5),
+          y: +y.toFixed(5),
+          w: +w.toFixed(5),
+          h: +h.toFixed(5)
+        };
+        boxEl.style.left = (curRegion.x * 100) + "%";
+        boxEl.style.top = (curRegion.y * 100) + "%";
+        boxEl.style.width = (curRegion.w * 100) + "%";
+        boxEl.style.height = (curRegion.h * 100) + "%";
+      };
+
+      const onUp = () => {
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+        isTransformingRegion = false;
+        const live = annotations.find((a) => a.id === itId);
+        if (!moved) {
+          openAnnotationPopover(itId, badgeEl.getBoundingClientRect(), { pinned: true, editMode: false });
+          return;
+        }
+        if (!live) return;
+        live.region = curRegion;
+        const meta = detectRegionMeta(pageEl, live.region);
+        if (meta.nearbyText) live.contextBefore = T().pinNearbyPrefix + meta.nearbyText;
+        if (!live.regionLabel && meta.regionLabel) live.regionLabel = meta.regionLabel;
+        if (runtimeConfig.captureRegionSnapshots) {
+          const dataUrl = cropPageCanvasRegion(pageEl, live.region);
+          if (dataUrl) {
+            live.snapshotPreviewUri = dataUrl;
+            if (vscodeApi) vscodeApi.postMessage({ type: "save-region-snapshot", id: live.id, dataUrl });
+          }
+        }
+        renderPageAnnotations(live.page, live.id);
+        scheduleAutoSave();
+        showToast(T().regionUpdatedToast, 1800);
+      };
+
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+    };
+
+    badgeEl.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      startTransform("move", e);
+    });
+    boxEl.querySelectorAll(".pr-region-edge-hit").forEach((edge) => {
+      edge.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        startTransform("move", e);
+      });
+    });
+    boxEl.querySelectorAll(".pr-resize-handle").forEach((hEl) => {
+      hEl.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        startTransform(hEl.dataset.dir || "se", e);
+      });
+    });
+  }
+
   function renderPageAnnotations(pageNum, flashId) {
     const pageEl = document.querySelector(`.page[data-page-number="${pageNum}"]`);
     if (!pageEl) return;
@@ -533,6 +962,45 @@
       const num = idx + 1;
       const resolvedCls = it.resolved ? " pr-resolved" : "";
 
+      // 1. Draggable & Resizable Region Box (Figure / Table / Equation / Area)
+      if (it.kind === "region" && it.region) {
+        if (it.page !== pageNum) return;
+        const elType = it.elementType || "area";
+        const box = document.createElement("div");
+        box.className = `pr-region-box el-${elType}` + resolvedCls + (flashId === it.id ? " pr-flash" : "");
+        box.style.left = (it.region.x * 100) + "%";
+        box.style.top = (it.region.y * 100) + "%";
+        box.style.width = (it.region.w * 100) + "%";
+        box.style.height = (it.region.h * 100) + "%";
+
+        ["top", "bottom", "left", "right"].forEach((edgeName) => {
+          const edge = document.createElement("div");
+          edge.className = `pr-region-edge-hit pr-region-edge-${edgeName}`;
+          box.appendChild(edge);
+        });
+
+        ["nw", "ne", "sw", "se"].forEach((dir) => {
+          const handle = document.createElement("div");
+          handle.className = `pr-resize-handle ${dir}`;
+          handle.dataset.dir = dir;
+          box.appendChild(handle);
+        });
+
+        const badge = document.createElement("div");
+        badge.className = `pr-badge-tag pr-badge-region el-${elType}` + resolvedCls;
+        badge.style.left = "0%";
+        badge.style.top = "0%";
+        badge.textContent = formatRegionBadgeShort(it, num);
+        badge.title = `${it.resolved ? `[${t.resolvedTag}] ` : ""}${formatItemKindLabel(it)}: ${it.comment || t.editBtn}`;
+        bindBadgePopoverHover(badge, it.id);
+        box.appendChild(badge);
+
+        attachRegionMoveResize(box, badge, pageEl, it);
+        layer.appendChild(box);
+        return;
+      }
+
+      // 2. Coordinate Pin Note
       if (it.kind === "pin" || (!getRectsForPage(it, pageNum) && (!it.pageRects || it.pageRects.length === 0) && (!it.rects || it.rects.length === 0))) {
         if (it.page !== pageNum) return;
         const px = (it.pinX !== undefined ? it.pinX : 0.5) * 100;
@@ -543,11 +1011,16 @@
         pin.style.top  = py + "%";
         pin.textContent = it.resolved ? `✓ 📌 #${num}` : `📌 #${num}`;
         pin.title = (it.resolved ? `[${t.resolvedTag}] ` : "") + (it.comment || t.pinLocation);
-        pin.addEventListener("click", (e) => { e.stopPropagation(); editAnnotationPrompt(it.id); });
+        bindBadgePopoverHover(pin, it.id);
+        pin.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openAnnotationPopover(it.id, pin.getBoundingClientRect(), { pinned: true, editMode: false });
+        });
         layer.appendChild(pin);
         return;
       }
 
+      // 3. Text Selection Highlight + Badge
       const rects = getRectsForPage(it, pageNum);
       if (!rects || rects.length === 0) return;
 
@@ -568,7 +1041,11 @@
           badge.style.top  = (r.y * 100) + "%";
           badge.textContent = isContinuation ? t.contTag(num, it.resolved) : `${it.resolved ? "✓ " : ""}#${num}`;
           badge.title = `${it.resolved ? `[${t.resolvedTag}] ` : ""}${t.kindLabels[it.kind]}: ${it.comment || t.editBtn}`;
-          badge.addEventListener("click", (e) => { e.stopPropagation(); editAnnotationPrompt(it.id); });
+          bindBadgePopoverHover(badge, it.id);
+          badge.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openAnnotationPopover(it.id, badge.getBoundingClientRect(), { pinned: true, editMode: false });
+          });
           layer.appendChild(badge);
         }
       });
@@ -616,6 +1093,8 @@
     const total = annotations.length;
     const pending = annotations.filter((x) => !x.resolved).length;
     const resolved = total - pending;
+    const pendingEdits = latexEdits.filter((x) => !x.resolved).length;
+    const totalPending = pending + pendingEdits;
 
     const btn = document.getElementById("pr-btn-save");
     const sideCnt = document.getElementById("pr-side-count");
@@ -625,8 +1104,8 @@
     const fRes = document.getElementById("pr-filter-resolved");
 
     if (btn) {
-      btn.textContent = t.copyPromptBtn(pending, dirtyUnsaved);
-      btn.classList.toggle("dirty", dirtyUnsaved || pending > 0);
+      btn.textContent = t.copyPromptBtn(totalPending, dirtyUnsaved);
+      btn.classList.toggle("dirty", dirtyUnsaved || totalPending > 0);
     }
     if (sideCnt) sideCnt.textContent = t.listHeader(pending, total);
     if (syncBadge) {
@@ -643,6 +1122,77 @@
     if (fRes) { fRes.textContent = t.filterResolved(resolved); fRes.classList.toggle("active-tab", filterMode === "resolved"); }
 
     renderSidebarAnnotationList();
+    renderLatexEditTrailList();
+  }
+
+  function renderLatexEditTrailList() {
+    const wrap = document.getElementById("pr-latex-edits-wrap");
+    const hdr = document.getElementById("pr-latex-edits-title");
+    const listEl = document.getElementById("pr-latex-edits-list");
+    const clearBtn = document.getElementById("pr-latex-edits-clear");
+    if (!wrap || !listEl) return;
+    const t = T();
+    if (!Array.isArray(latexEdits) || latexEdits.length === 0) {
+      wrap.classList.remove("show");
+      listEl.innerHTML = "";
+      return;
+    }
+    wrap.classList.add("show");
+    const pending = latexEdits.filter((x) => !x.resolved).length;
+    if (hdr) hdr.textContent = t.latexTrailHeader(pending, latexEdits.length);
+    if (clearBtn) clearBtn.textContent = t.clearAll;
+
+    listEl.innerHTML = "";
+    latexEdits.forEach((ed, idx) => {
+      const card = document.createElement("div");
+      card.className = "pr-edit-trail-item" + (ed.resolved ? " is-resolved" : "");
+      const lineRange = ed.endLine > ed.startLine ? `${ed.startLine}-${ed.endLine}` : `${ed.startLine}`;
+      const originLbl = ed.origin === "mathlive" ? t.latexTrailMathOrigin : t.latexTrailManualOrigin;
+      const lblTag = ed.label ? ` (${ed.label})` : "";
+      card.innerHTML = `
+        <div class="pr-anno-top">
+          <span class="pr-anno-tag">#${idx + 1} ${originLbl} · ${ed.file}:${lineRange}${lblTag}${ed.resolved ? `<span class="pr-resolved-pill">${t.resolvedTag}</span>` : ""}</span>
+          <span style="display:flex;gap:3px;flex-shrink:0;">
+            <button class="pr-mini-btn pr-ed-resolve" title="${t.popResolveTitle}">${ed.resolved ? "↺" : "✓"}</button>
+            <button class="pr-mini-btn pr-ed-jump" title="${t.popLatexTitle}">&lt;/&gt;</button>
+            <button class="pr-mini-btn pr-ed-del" title="${t.popDeleteTitle}">✕</button>
+          </span>
+        </div>
+        <div class="pr-edit-diff-box"></div>
+      `;
+      const diffBox = card.querySelector(".pr-edit-diff-box");
+      if (ed.before) {
+        const dEl = document.createElement("span");
+        dEl.className = "pr-diff-del";
+        dEl.textContent = "- " + ed.before.replace(/\s+/g, " ").slice(0, 120);
+        diffBox.appendChild(dEl);
+      }
+      if (ed.after) {
+        const aEl = document.createElement("span");
+        aEl.className = "pr-diff-add";
+        aEl.textContent = "+ " + ed.after.replace(/\s+/g, " ").slice(0, 120);
+        diffBox.appendChild(aEl);
+      }
+      if (ed.aiReply) {
+        const rEl = document.createElement("div");
+        rEl.className = "pr-ai-reply";
+        rEl.textContent = "🤖 " + ed.aiReply;
+        card.appendChild(rEl);
+      }
+      card.querySelector(".pr-ed-resolve").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (vscodeApi) vscodeApi.postMessage({ type: "toggle-latex-edit-resolved", id: ed.id });
+      });
+      card.querySelector(".pr-ed-jump").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (vscodeApi) vscodeApi.postMessage({ type: "jump-latex-edit", file: ed.file, startLine: ed.startLine, endLine: ed.endLine });
+      });
+      card.querySelector(".pr-ed-del").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (vscodeApi) vscodeApi.postMessage({ type: "delete-latex-edit", id: ed.id });
+      });
+      listEl.appendChild(card);
+    });
   }
 
   function renderSidebarAnnotationList() {
@@ -668,17 +1218,22 @@
     listEl.innerHTML = "";
     visible.forEach(({ it, num }) => {
       const card = document.createElement("div");
-      card.className = `pr-anno-item kind-${it.kind}` + (it.resolved ? " is-resolved" : "");
-      const quote = it.selectedText ? `"${it.selectedText}"` : (it.contextBefore || t.pinLocation);
+      const elCls = it.kind === "region" ? ` el-${it.elementType || "area"}` : "";
+      card.className = `pr-anno-item kind-${it.kind}${elCls}` + (it.resolved ? " is-resolved" : "");
+      const quote = it.kind === "region"
+        ? `${it.regionLabel ? `${it.regionLabel} · ` : ""}${it.contextBefore || t.regionLocation}`
+        : (it.selectedText ? `"${it.selectedText}"` : (it.contextBefore || t.pinLocation));
       const note = it.comment || (it.kind === "delete" ? t.defaultDeleteNote : t.defaultQuestionNote);
 
       card.innerHTML = `
         <div class="pr-anno-top">
-          <span class="pr-anno-tag">#${num} ${t.kindLabels[it.kind] || ""} · ${formatPageRange(it)}${it.resolved ? `<span class="pr-resolved-pill">${t.resolvedTag}</span>` : ""}</span>
+          <span class="pr-anno-tag">#${num} ${formatItemKindLabel(it)} · ${formatPageRange(it)}${it.resolved ? `<span class="pr-resolved-pill">${t.resolvedTag}</span>` : ""}</span>
           <span style="display:flex;gap:3px;flex-shrink:0;">
-            <button class="pr-mini-btn pr-item-resolve">${it.resolved ? "↺" : "✓"}</button>
-            <button class="pr-mini-btn pr-item-edit">${t.editBtn}</button>
-            <button class="pr-mini-btn pr-item-del">✕</button>
+            <button class="pr-mini-btn pr-item-resolve" title="${t.popResolveTitle}">${it.resolved ? "↺" : "✓"}</button>
+            <button class="pr-mini-btn pr-item-edit" title="${t.popEditTitle}">${t.editBtn}</button>
+            <button class="pr-mini-btn pr-item-math" title="${t.popFormulaTitle}">${t.popFormulaBtn}</button>
+            <button class="pr-mini-btn pr-item-tex" title="${t.popLatexTitle}">&lt;/&gt;</button>
+            <button class="pr-mini-btn pr-item-del" title="${t.popDeleteTitle}">✕</button>
           </span>
         </div>
         <div class="pr-anno-quote"></div>
@@ -686,6 +1241,23 @@
       `;
       card.querySelector(".pr-anno-quote").textContent = quote;
       card.querySelector(".pr-anno-note").textContent  = note;
+
+      if (it.snapshotPreviewUri) {
+        const thumbWrap = document.createElement("div");
+        thumbWrap.className = "pr-pop-thumb-wrap";
+        const img = document.createElement("img");
+        img.src = it.snapshotPreviewUri;
+        img.alt = quote;
+        thumbWrap.appendChild(img);
+        card.appendChild(thumbWrap);
+      }
+
+      if (it.formulaLatex) {
+        const fChip = document.createElement("div");
+        fChip.className = "pr-formula-chip";
+        renderFormulaInto(fChip, it.formulaLatex);
+        card.appendChild(fChip);
+      }
 
       if (it.aiReply && it.aiReply.trim()) {
         const replyDiv = document.createElement("div");
@@ -697,22 +1269,508 @@
       card.addEventListener("click", () => jumpToAnnotation(it));
       card.querySelector(".pr-item-resolve").addEventListener("click", (e) => {
         e.stopPropagation();
-        it.resolved = !it.resolved;
-        renderAllVisiblePages();
-        scheduleAutoSave();
+        toggleAnnotationResolved(it.id);
       });
       card.querySelector(".pr-item-edit").addEventListener("click", (e) => {
         e.stopPropagation();
         editAnnotationPrompt(it.id);
       });
+      card.querySelector(".pr-item-math").addEventListener("click", (e) => {
+        e.stopPropagation();
+        openMathModalForAnnotation(it);
+      });
+      card.querySelector(".pr-item-tex").addEventListener("click", (e) => {
+        e.stopPropagation();
+        const c = getItemCenterPct(it);
+        triggerOpenLatexSource({
+          page: it.page,
+          xPct: c.xPct,
+          yPct: c.yPct,
+          selectedText: it.selectedText,
+          contextBefore: it.contextBefore,
+          contextAfter: it.contextAfter,
+          regionLabel: it.regionLabel,
+          elementType: it.elementType,
+          annotationId: it.id,
+          autoBubble: false
+        });
+      });
       card.querySelector(".pr-item-del").addEventListener("click", (e) => {
         e.stopPropagation();
-        annotations = annotations.filter((x) => x.id !== it.id);
-        renderAllVisiblePages();
-        scheduleAutoSave();
+        deleteAnnotationById(it.id);
       });
       listEl.appendChild(card);
     });
+  }
+
+  // =========================================================================
+  // Feature 1: Bubble Mode In-Place Annotation Popover (✓ / Edit / ∑ / </> / ✕)
+  // =========================================================================
+  function closeAnnotationPopover() {
+    clearTimeout(popoverHideTimer);
+    activePopoverId = null;
+    popoverEditMode = false;
+    popoverPinnedOpen = false;
+    const pop = document.getElementById("pr-anno-popover");
+    if (pop) pop.style.display = "none";
+  }
+
+  function positionAnnotationPopover(anchorRect) {
+    const pop = document.getElementById("pr-anno-popover");
+    if (!pop || !anchorRect) return;
+    const pw = pop.offsetWidth || 372;
+    const ph = pop.offsetHeight || 190;
+    const maxRight = document.body.classList.contains("pr-sidebar-mode")
+      ? (window.innerWidth - (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--pr-side-w"), 10) || 368) - 12)
+      : (window.innerWidth - 14);
+    let left = anchorRect.left;
+    if (left + pw > maxRight) left = Math.max(10, maxRight - pw);
+    if (left < 10) left = 10;
+    let top = anchorRect.bottom + 8;
+    if (top + ph > window.innerHeight - 12) {
+      top = Math.max(42, anchorRect.top - ph - 8);
+    }
+    pop.style.left = left + "px";
+    pop.style.top = top + "px";
+  }
+
+  function openAnnotationPopover(id, anchorRect, opts = {}) {
+    const it = annotations.find((x) => x.id === id);
+    if (!it) return;
+    clearTimeout(popoverHideTimer);
+    activePopoverId = id;
+    popoverEditMode = Boolean(opts.editMode);
+    popoverEditKind = it.kind;
+    popoverEditElType = it.elementType || "figure";
+    if (opts.pinned !== undefined) popoverPinnedOpen = Boolean(opts.pinned);
+    if (anchorRect) popoverLastRect = anchorRect;
+
+    const bubble = document.getElementById("pr-bubble");
+    if (bubble) bubble.style.display = "none";
+
+    renderPopoverContent();
+    const pop = document.getElementById("pr-anno-popover");
+    if (pop) {
+      pop.style.display = "block";
+      positionAnnotationPopover(popoverLastRect);
+      if (popoverEditMode) {
+        const inp = pop.querySelector(".pr-pop-edit-input");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      }
+    }
+  }
+
+  function renderPopoverContent() {
+    const pop = document.getElementById("pr-anno-popover");
+    if (!pop || !activePopoverId) return;
+    const idx = annotations.findIndex((x) => x.id === activePopoverId);
+    if (idx < 0) { closeAnnotationPopover(); return; }
+    const it = annotations[idx];
+    const num = idx + 1;
+    const t = T();
+
+    pop.className = `kind-${it.kind}` + (it.resolved ? " is-resolved" : "");
+
+    const quote = it.kind === "region"
+      ? `${it.regionLabel ? `${it.regionLabel} · ` : ""}${it.contextBefore || t.regionLocation}`
+      : (it.selectedText ? `"${it.selectedText}"` : (it.contextBefore || t.pinLocation));
+    const note = it.comment || (it.kind === "delete" ? t.defaultDeleteNote : t.defaultQuestionNote);
+
+    pop.innerHTML = `
+      <div class="pr-pop-hdr">
+        <span class="pr-pop-title">
+          <span>#${num} ${formatItemKindLabel(it)} · ${formatPageRange(it)}</span>
+          ${it.resolved ? `<span class="pr-resolved-pill">${t.resolvedTag}</span>` : ""}
+        </span>
+        <div class="pr-pop-actions">
+          <button class="pr-mini-btn pr-pop-resolve ${it.resolved ? "done" : ""}" title="${t.popResolveTitle}">${it.resolved ? "↺" : "✓"}</button>
+          <button class="pr-mini-btn pr-pop-edit ${popoverEditMode ? "active-tab" : ""}" title="${t.popEditTitle}">${t.editBtn}</button>
+          <button class="pr-mini-btn ai-accent pr-pop-math" title="${t.popFormulaTitle}">${t.popFormulaBtn}</button>
+          <button class="pr-mini-btn pr-pop-tex" title="${t.popLatexTitle}">&lt;/&gt;</button>
+          <button class="pr-mini-btn pr-pop-del" title="${t.popDeleteTitle}">✕</button>
+        </div>
+      </div>
+      <div class="pr-pop-body"></div>
+    `;
+
+    const body = pop.querySelector(".pr-pop-body");
+
+    if (!popoverEditMode) {
+      const qEl = document.createElement("div");
+      qEl.className = "pr-pop-quote";
+      qEl.textContent = quote;
+      body.appendChild(qEl);
+
+      if (it.snapshotPreviewUri) {
+        const thumbWrap = document.createElement("div");
+        thumbWrap.className = "pr-pop-thumb-wrap";
+        const img = document.createElement("img");
+        img.src = it.snapshotPreviewUri;
+        img.alt = quote;
+        thumbWrap.appendChild(img);
+        body.appendChild(thumbWrap);
+      }
+
+      const nEl = document.createElement("div");
+      nEl.className = "pr-pop-note";
+      nEl.textContent = note;
+      body.appendChild(nEl);
+
+      if (it.formulaLatex) {
+        const fChip = document.createElement("div");
+        fChip.className = "pr-formula-chip";
+        renderFormulaInto(fChip, it.formulaLatex);
+        body.appendChild(fChip);
+      }
+
+      if (it.sourceRef && it.sourceRef.file) {
+        const srcBadge = document.createElement("div");
+        srcBadge.className = "pr-source-badge";
+        srcBadge.textContent = `</> ${it.sourceRef.file}:${it.sourceRef.line}`;
+        srcBadge.addEventListener("click", () => {
+          const c = getItemCenterPct(it);
+          triggerOpenLatexSource({
+            page: it.page, xPct: c.xPct, yPct: c.yPct,
+            selectedText: it.selectedText, contextBefore: it.contextBefore,
+            contextAfter: it.contextAfter, regionLabel: it.regionLabel,
+            elementType: it.elementType, annotationId: it.id, autoBubble: true
+          });
+        });
+        body.appendChild(srcBadge);
+      }
+
+      if (it.aiReply && it.aiReply.trim()) {
+        const rep = document.createElement("div");
+        rep.className = "pr-ai-reply";
+        rep.textContent = "🤖 " + it.aiReply.trim();
+        body.appendChild(rep);
+      }
+    } else {
+      // Inline Edit Form right inside the Bubble Popover!
+      const editWrap = document.createElement("div");
+      editWrap.className = "pr-pop-edit-area";
+
+      const qEl = document.createElement("div");
+      qEl.className = "pr-pop-quote";
+      qEl.textContent = quote;
+      editWrap.appendChild(qEl);
+
+      if (it.kind === "region") {
+        const elRow = document.createElement("div");
+        elRow.className = "pr-eltype-row";
+        ["figure", "table", "equation", "area"].forEach((et) => {
+          const btn = document.createElement("button");
+          btn.className = "pr-eltype-btn" + (popoverEditElType === et ? " active" : "");
+          btn.dataset.eltype = et;
+          btn.textContent = t.regionTypes[et];
+          btn.addEventListener("click", () => {
+            popoverEditElType = et;
+            elRow.querySelectorAll(".pr-eltype-btn").forEach((b) => b.classList.toggle("active", b.dataset.eltype === et));
+          });
+          elRow.appendChild(btn);
+        });
+        editWrap.appendChild(elRow);
+      } else if (it.kind !== "pin") {
+        const kindRow = document.createElement("div");
+        kindRow.className = "pr-action-row";
+        [
+          { k: "delete", cls: "pr-act-del", lbl: t.btnDelete },
+          { k: "modify", cls: "pr-act-mod", lbl: t.btnModify },
+          { k: "insert", cls: "pr-act-ins", lbl: t.btnInsert },
+          { k: "question", cls: "pr-act-que", lbl: t.btnQuestion }
+        ].forEach((opt) => {
+          const b = document.createElement("button");
+          b.className = `pr-act-btn ${opt.cls}`;
+          b.style.opacity = popoverEditKind === opt.k ? "1" : "0.48";
+          b.style.outline = popoverEditKind === opt.k ? "2px solid #fff" : "none";
+          b.textContent = opt.lbl;
+          b.addEventListener("click", () => {
+            popoverEditKind = opt.k;
+            kindRow.querySelectorAll(".pr-act-btn").forEach((btn, bi) => {
+              const active = ["delete", "modify", "insert", "question"][bi] === opt.k;
+              btn.style.opacity = active ? "1" : "0.48";
+              btn.style.outline = active ? "2px solid #fff" : "none";
+            });
+          });
+          kindRow.appendChild(b);
+        });
+        editWrap.appendChild(kindRow);
+      }
+
+      const ta = document.createElement("textarea");
+      ta.className = "pr-note-input pr-pop-edit-input";
+      ta.rows = 3;
+      ta.value = it.comment || "";
+      ta.placeholder = t.inputPlaceholder;
+      editWrap.appendChild(ta);
+
+      const btnRow = document.createElement("div");
+      btnRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;";
+      const mathBtn = document.createElement("button");
+      mathBtn.className = "pr-mini-btn ai-accent";
+      mathBtn.textContent = t.mathBtn;
+      mathBtn.addEventListener("click", () => {
+        it.comment = ta.value.trim();
+        openMathModalForAnnotation(it);
+      });
+
+      const rightBtns = document.createElement("div");
+      rightBtns.style.cssText = "display:flex;gap:5px;";
+      const cancelBtn = document.createElement("button");
+      cancelBtn.className = "pr-mini-btn";
+      cancelBtn.textContent = t.popCancelBtn;
+      cancelBtn.addEventListener("click", () => {
+        popoverEditMode = false;
+        renderPopoverContent();
+        positionAnnotationPopover(popoverLastRect);
+      });
+
+      const saveEdit = () => {
+        const val = ta.value.trim();
+        const nextKind = it.kind === "region" ? "region" : (it.kind === "pin" ? "pin" : popoverEditKind);
+        if ((nextKind === "modify" || nextKind === "insert" || nextKind === "pin" || nextKind === "region") && !val) {
+          showToast(t.needCommentToast);
+          ta.focus();
+          return;
+        }
+        it.kind = nextKind;
+        if (it.kind === "region") it.elementType = popoverEditElType;
+        it.comment = val;
+        popoverEditMode = false;
+        renderAllVisiblePages(it.id);
+        scheduleAutoSave();
+        renderPopoverContent();
+        positionAnnotationPopover(popoverLastRect);
+      };
+
+      const saveBtn = document.createElement("button");
+      saveBtn.className = "pr-mini-btn primary";
+      saveBtn.textContent = t.popSaveBtn;
+      saveBtn.addEventListener("click", saveEdit);
+
+      ta.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          saveEdit();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          popoverEditMode = false;
+          renderPopoverContent();
+        }
+      });
+
+      rightBtns.appendChild(cancelBtn);
+      rightBtns.appendChild(saveBtn);
+      btnRow.appendChild(mathBtn);
+      btnRow.appendChild(rightBtns);
+      editWrap.appendChild(btnRow);
+      body.appendChild(editWrap);
+    }
+
+    pop.querySelector(".pr-pop-resolve").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleAnnotationResolved(it.id);
+    });
+    pop.querySelector(".pr-pop-edit").addEventListener("click", (e) => {
+      e.stopPropagation();
+      popoverPinnedOpen = true;
+      popoverEditMode = !popoverEditMode;
+      popoverEditKind = it.kind;
+      popoverEditElType = it.elementType || "figure";
+      renderPopoverContent();
+      positionAnnotationPopover(popoverLastRect);
+      if (popoverEditMode) {
+        const inp = pop.querySelector(".pr-pop-edit-input");
+        if (inp) inp.focus();
+      }
+    });
+    pop.querySelector(".pr-pop-math").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openMathModalForAnnotation(it);
+    });
+    pop.querySelector(".pr-pop-tex").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const c = getItemCenterPct(it);
+      triggerOpenLatexSource({
+        page: it.page, xPct: c.xPct, yPct: c.yPct,
+        selectedText: it.selectedText, contextBefore: it.contextBefore,
+        contextAfter: it.contextAfter, regionLabel: it.regionLabel,
+        elementType: it.elementType, annotationId: it.id, autoBubble: true
+      });
+    });
+    pop.querySelector(".pr-pop-del").addEventListener("click", (e) => {
+      e.stopPropagation();
+      deleteAnnotationById(it.id);
+    });
+  }
+
+  // =========================================================================
+  // Feature 2: Visual MathLive Formula Editor Modal (MathType-style)
+  // =========================================================================
+  function openMathModalForAnnotation(it) {
+    const c = getItemCenterPct(it);
+    openMathModal({
+      annotationId: it.id,
+      initialLatex: it.formulaLatex || "",
+      query: {
+        page: it.page,
+        xPct: c.xPct,
+        yPct: c.yPct,
+        selectedText: it.selectedText,
+        contextBefore: it.contextBefore,
+        contextAfter: it.contextAfter,
+        regionLabel: it.regionLabel,
+        elementType: it.elementType || "equation"
+      },
+      autoResolveTex: true
+    });
+  }
+
+  function openMathModal(opts = {}) {
+    const t = T();
+    const backdrop = document.getElementById("pr-math-backdrop");
+    const mf = document.getElementById("pr-mathfield");
+    const latexTa = document.getElementById("pr-math-latex");
+    const srcPill = document.getElementById("pr-math-src-pill");
+    const applyBtn = document.getElementById("pr-math-apply-tex");
+    const buildBtn = document.getElementById("pr-math-build-tex");
+    if (!backdrop || !mf || !latexTa) return;
+
+    mathModalOpen = true;
+    mathTargetAnnotationId = opts.annotationId || null;
+    mathLinkedSource = null;
+    mathUserEdited = false;
+
+    const initVal = String(opts.initialLatex || "").trim();
+    mf.value = initVal;
+    latexTa.value = initVal;
+
+    if (srcPill) {
+      srcPill.className = "pr-math-src-pill";
+      srcPill.textContent = opts.autoResolveTex && vscodeApi ? t.mathSearchingPill : t.mathDraftPill;
+    }
+    if (applyBtn) applyBtn.disabled = true;
+    if (buildBtn) buildBtn.style.display = "none";
+
+    backdrop.classList.add("show");
+    setTimeout(() => { try { mf.focus(); } catch (_) {} }, 60);
+
+    if (opts.autoResolveTex && vscodeApi && opts.query) {
+      const reqId = ++mathReqSeq;
+      const dims = getPagePdfDimensionsPt(opts.query.page);
+      vscodeApi.postMessage(Object.assign({
+        type: "resolve-formula-source",
+        reqId,
+        pageWidthPt: dims.pageWidthPt,
+        pageHeightPt: dims.pageHeightPt
+      }, opts.query));
+    }
+  }
+
+  function closeMathModal() {
+    mathModalOpen = false;
+    const backdrop = document.getElementById("pr-math-backdrop");
+    if (backdrop) backdrop.classList.remove("show");
+    try {
+      if (window.mathVirtualKeyboard && typeof window.mathVirtualKeyboard.hide === "function") {
+        window.mathVirtualKeyboard.hide();
+      }
+    } catch (_) {}
+  }
+
+  function saveFormulaToAnnotation(latex) {
+    const t = T();
+    const clean = String(latex || "").trim();
+    if (!clean) { showToast(t.mathEmptyToast); return; }
+
+    if (mathTargetAnnotationId) {
+      const existing = annotations.find((x) => x.id === mathTargetAnnotationId);
+      if (existing) {
+        existing.formulaLatex = clean;
+        if (!existing.comment) existing.comment = t.formulaNoteDefault;
+        if (mathLinkedSource && mathLinkedSource.displayFile && mathLinkedSource.block) {
+          existing.sourceRef = { file: mathLinkedSource.displayFile, line: mathLinkedSource.block.startLine };
+        }
+        renderAllVisiblePages(existing.id);
+        scheduleAutoSave();
+        if (activePopoverId === existing.id) renderPopoverContent();
+        closeMathModal();
+        showToast(t.mathAttachedToast, 2200);
+        return;
+      }
+    }
+
+    const curInput = displayMode === "bubble"
+      ? document.getElementById("pr-bubble-input")
+      : document.getElementById("pr-side-input");
+    const noteText = (curInput && curInput.value.trim()) || t.formulaNoteDefault;
+
+    if (pendingTarget) {
+      const kind = pendingTarget.isRegion ? "region" : (pendingTarget.pinX !== undefined ? "pin" : "modify");
+      const targetId = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const newItem = {
+        id: targetId,
+        kind,
+        page: pendingTarget.page,
+        endPage: pendingTarget.endPage || pendingTarget.page,
+        selectedText: pendingTarget.selectedText || "",
+        contextBefore: pendingTarget.contextBefore || "",
+        contextAfter: pendingTarget.contextAfter || "",
+        rects: pendingTarget.rects || [],
+        pageRects: pendingTarget.pageRects || [],
+        pinX: pendingTarget.pinX,
+        pinY: pendingTarget.pinY,
+        region: pendingTarget.region,
+        elementType: pendingTarget.isRegion ? "equation" : undefined,
+        regionLabel: pendingTarget.regionLabel || "",
+        snapshotPreviewUri: pendingTarget.snapshotDataUrl || "",
+        formulaLatex: clean,
+        sourceRef: mathLinkedSource && mathLinkedSource.block
+          ? { file: mathLinkedSource.displayFile, line: mathLinkedSource.block.startLine }
+          : undefined,
+        comment: noteText,
+        resolved: false,
+        aiReply: ""
+      };
+      annotations.push(newItem);
+      if (pendingTarget.isRegion && pendingTarget.snapshotDataUrl && vscodeApi) {
+        vscodeApi.postMessage({ type: "save-region-snapshot", id: targetId, dataUrl: pendingTarget.snapshotDataUrl });
+      }
+      if (curInput) curInput.value = "";
+      renderAllVisiblePages(targetId);
+      scheduleAutoSave();
+      closeMathModal();
+      showToast(t.mathAttachedToast, 2200);
+      return;
+    }
+
+    // No prior selection: attach a standalone equation review item on current visible page
+    const curPage = (window.PDFViewerApplication && PDFViewerApplication.pdfViewer) ? PDFViewerApplication.pdfViewer.currentPageNumber : 1;
+    const targetId = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+    annotations.push({
+      id: targetId,
+      kind: "pin",
+      page: curPage,
+      endPage: curPage,
+      selectedText: "",
+      contextBefore: "",
+      contextAfter: "",
+      rects: [],
+      pageRects: [],
+      pinX: 0.5,
+      pinY: 0.35,
+      formulaLatex: clean,
+      sourceRef: mathLinkedSource && mathLinkedSource.block
+        ? { file: mathLinkedSource.displayFile, line: mathLinkedSource.block.startLine }
+        : undefined,
+      comment: noteText,
+      resolved: false,
+      aiReply: ""
+    });
+    renderAllVisiblePages(targetId);
+    scheduleAutoSave();
+    closeMathModal();
+    showToast(t.mathAttachedToast, 2200);
   }
 
   function jumpToAnnotation(it) {
@@ -734,12 +1792,14 @@
     const it = annotations.find((x) => x.id === id);
     if (!it) return;
     const t = T();
-    if (displayMode !== "sidebar") {
-      displayMode = "sidebar";
-      refreshUiMode();
+    // In Bubble mode, edit directly inside the floating annotation popover — never force sidebar open!
+    if (displayMode === "bubble") {
+      openAnnotationPopover(id, popoverLastRect || { left: lastMouseX, top: lastMouseY, bottom: lastMouseY + 20 }, { pinned: true, editMode: true });
+      return;
     }
     pendingTarget = {
       editingId: it.id,
+      isRegion: it.kind === "region",
       page: it.page,
       endPage: it.endPage || it.page,
       selectedText: it.selectedText,
@@ -748,18 +1808,47 @@
       rects: it.rects,
       pageRects: it.pageRects,
       pinX: it.pinX,
-      pinY: it.pinY
+      pinY: it.pinY,
+      region: it.region,
+      elementType: it.elementType || "figure",
+      regionLabel: it.regionLabel || "",
+      snapshotDataUrl: it.snapshotPreviewUri || ""
     };
+    syncRegionComposerBars();
     const sideSrc = document.getElementById("pr-side-src");
     const sideInp = document.getElementById("pr-side-input");
     const sideSt  = document.getElementById("pr-side-status");
     activeCardState = { mode: "editing", kind: it.kind, item: it };
-    if (sideSt) sideSt.textContent = t.editingHeader(t.kindLabels[it.kind], formatPageRange(it));
+    if (sideSt) sideSt.textContent = t.editingHeader(formatItemKindLabel(it), formatPageRange(it));
     if (sideSrc) sideSrc.textContent = it.selectedText || it.contextBefore || t.pinLocation;
     if (sideInp) {
       sideInp.value = it.comment || "";
       sideInp.focus();
     }
+  }
+
+  function syncRegionComposerBars() {
+    const show = Boolean(pendingTarget && pendingTarget.isRegion);
+    const activeEt = (pendingTarget && pendingTarget.elementType) || "figure";
+    const thumbSrc = (pendingTarget && pendingTarget.snapshotDataUrl) || "";
+    ["pr-bubble-region-bar", "pr-side-region-bar"].forEach((barId) => {
+      const bar = document.getElementById(barId);
+      if (!bar) return;
+      bar.classList.toggle("show", show);
+      bar.querySelectorAll(".pr-eltype-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.eltype === activeEt);
+      });
+      const thumb = bar.querySelector(".pr-region-composer-thumb");
+      if (thumb) {
+        if (show && thumbSrc) {
+          thumb.src = thumbSrc;
+          thumb.classList.add("show");
+        } else {
+          thumb.removeAttribute("src");
+          thumb.classList.remove("show");
+        }
+      }
+    });
   }
 
   function commitAnnotation(kind, inputEl) {
@@ -768,8 +1857,9 @@
       showToast(t.needSelectionToast);
       return;
     }
+    const finalKind = pendingTarget.isRegion ? "region" : kind;
     const comment = inputEl ? inputEl.value.trim() : "";
-    if ((kind === "modify" || kind === "insert" || kind === "pin") && !comment) {
+    if ((finalKind === "modify" || finalKind === "insert" || finalKind === "pin" || finalKind === "region") && !comment) {
       showToast(t.needCommentToast);
       if (inputEl) inputEl.focus();
       return;
@@ -784,7 +1874,10 @@
     if (pendingTarget.editingId) {
       const existing = annotations.find((x) => x.id === pendingTarget.editingId);
       if (existing) {
-        existing.kind = kind;
+        existing.kind = finalKind;
+        if (finalKind === "region") {
+          existing.elementType = pendingTarget.elementType || existing.elementType || "figure";
+        }
         existing.comment = comment;
         existing.resolved = false;
         targetId = existing.id;
@@ -792,9 +1885,9 @@
       delete pendingTarget.editingId;
     } else {
       targetId = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-      annotations.push({
+      const created = {
         id: targetId,
-        kind,
+        kind: finalKind,
         page: pendingTarget.page,
         endPage: pendingTarget.endPage || pendingTarget.page,
         selectedText: pendingTarget.selectedText || "",
@@ -804,10 +1897,19 @@
         pageRects: pendingTarget.pageRects || [],
         pinX: pendingTarget.pinX,
         pinY: pendingTarget.pinY,
+        region: pendingTarget.region,
+        elementType: pendingTarget.isRegion ? (pendingTarget.elementType || "figure") : undefined,
+        regionLabel: pendingTarget.regionLabel || "",
+        snapshotPreviewUri: pendingTarget.snapshotDataUrl || "",
+        formulaLatex: pendingTarget.formulaLatex || "",
         comment,
         resolved: false,
         aiReply: ""
-      });
+      };
+      annotations.push(created);
+      if (pendingTarget.isRegion && pendingTarget.snapshotDataUrl && vscodeApi) {
+        vscodeApi.postMessage({ type: "save-region-snapshot", id: targetId, dataUrl: pendingTarget.snapshotDataUrl });
+      }
     }
 
     if (inputEl) inputEl.value = "";
@@ -815,9 +1917,18 @@
     const bubble = document.getElementById("pr-bubble");
     if (bubble && displayMode === "bubble") bubble.style.display = "none";
 
+    const toastLabel = finalKind === "region"
+      ? (t.regionTypes[(pendingTarget && pendingTarget.elementType) || "figure"] || t.kindLabels.region)
+      : t.kindLabels[finalKind];
+
+    if (pendingTarget && pendingTarget.isRegion) {
+      pendingTarget = null;
+      syncRegionComposerBars();
+    }
+
     affectedPages.forEach((p) => renderPageAnnotations(p, targetId));
     scheduleAutoSave();
-    showToast(t.addedToast(annotations.length, t.kindLabels[kind]), 2200);
+    showToast(t.addedToast(annotations.length, toastLabel), 2200);
   }
 
   function setPinMode(on) {
@@ -915,6 +2026,18 @@
       }
       return;
     }
+    if (st.mode === "region" && pendingTarget) {
+      const lbl = pendingTarget.regionLabel ? `${pendingTarget.regionLabel} · ` : "";
+      const desc = `${formatPageRange(pendingTarget)} · ${lbl}` + (pendingTarget.contextBefore || t.regionLocation);
+      updateSidebar(t.regionPrompt, desc, t.regionLocation);
+      const bubble = document.getElementById("pr-bubble");
+      if (bubble && bubble.style.display === "block") {
+        setTxt("pr-bubble-engine", t.regionLocation);
+        setTxt("pr-bubble-trans", t.regionPrompt);
+        setTxt("pr-bubble-src", desc);
+      }
+      return;
+    }
     if (st.mode === "ready" && pendingTarget) {
       const pageTag = `${formatPageRange(pendingTarget)} · "${pendingTarget.selectedText || ""}"`;
       const hint = st.reason === "local-only"
@@ -968,6 +2091,8 @@
     setTxt("pr-brand-title", t.brandTitle);
     setTxt("pr-lang-toggle", langLabel);
     setTxt("pr-pill-lang", langLabel);
+    setTxt("pr-btn-math", t.mathBtn);
+    setTxt("pr-btn-latex", t.latexBtn);
     setTxt("pr-privacy-pill", t.localOnlyBadge);
     setTxt("pr-side-settings", t.settingsBtn);
     setTxt("pr-side-tobubble", t.toBubbleBtn);
@@ -980,6 +2105,23 @@
     setTxt("pr-side-save", t.copyPromptShort);
     setTxt("pr-btn-purge-res", t.purgeDone);
     setTxt("pr-side-clear", t.clearAll);
+
+    // MathLive modal labels
+    setTxt("pr-math-title", t.mathModalTitle);
+    setTxt("pr-math-latex-label", t.mathLatexLabel);
+    setTxt("pr-math-kbd-btn", t.mathKbdBtn);
+    setTxt("pr-math-apply-tex", t.mathApplyTexBtn);
+    setTxt("pr-math-build-tex", t.mathBuildTexBtn);
+    setTxt("pr-math-save-anno", t.mathSaveAnnoBtn);
+    setTxt("pr-math-copy", t.mathCopyBtn);
+    setTxt("pr-math-cancel", t.popCancelBtn);
+
+    document.querySelectorAll(".pr-region-composer-bar .pr-eltype-btn").forEach((el) => {
+      const et = el.dataset.eltype;
+      if (t.regionTypes && t.regionTypes[et]) el.textContent = t.regionTypes[et];
+    });
+
+    if (activePopoverId) renderPopoverContent();
 
     const hideBtn = document.getElementById("pr-btn-hide-res");
     if (hideBtn) {
@@ -1056,7 +2198,9 @@
       </button>
       <button id="pr-btn-mode" class="pr-pill-btn"><span id="pr-mode-label">Sidebar</span></button>
       <button id="pr-btn-engine" class="pr-pill-btn"><span id="pr-engine-label">Google</span></button>
-      <button id="pr-btn-pin" class="pr-pill-btn">📌 Pin</button>
+      <button id="pr-btn-pin" class="pr-pill-btn">▭ Box / Pin</button>
+      <button id="pr-btn-math" class="pr-pill-btn math-btn" title="Visual Formula Editor (MathLive)">∑ Formula</button>
+      <button id="pr-btn-latex" class="pr-pill-btn latex-btn" title="Open Half-LaTeX / Half-PDF Split (or Ctrl+DoubleClick PDF)">&lt;/&gt; LaTeX</button>
       <button id="pr-pill-lang" class="pr-pill-btn lang-btn" title="Switch UI & Review Language (EN / 中文)">EN | 中</button>
       <button id="pr-btn-save" class="pr-pill-btn save-btn">📋 Copy AI Prompt (0)</button>
     `;
@@ -1071,6 +2215,8 @@
         <div class="pr-bubble-actions">
           <button id="pr-bubble-ai" class="pr-mini-btn ai-accent">✨ AI Refine</button>
           <button id="pr-bubble-rev" class="pr-mini-btn">⇄ Flip</button>
+          <button id="pr-bubble-math" class="pr-mini-btn ai-accent" title="Visual Formula Editor">∑</button>
+          <button id="pr-bubble-tex" class="pr-mini-btn" title="Jump to LaTeX Source">&lt;/&gt;</button>
           <button id="pr-bubble-copy" class="pr-mini-btn">Copy</button>
           <button id="pr-bubble-toside" class="pr-mini-btn">Sidebar</button>
           <button id="pr-bubble-close" class="pr-mini-btn">✕</button>
@@ -1083,6 +2229,15 @@
         </div>
         <div id="pr-bubble-src" class="pr-src-preview"></div>
         <div class="pr-review-box">
+          <div id="pr-bubble-region-bar" class="pr-region-composer-bar">
+            <img class="pr-region-composer-thumb" alt="Region preview" />
+            <div class="pr-eltype-row">
+              <button class="pr-eltype-btn active" data-eltype="figure">🖼️ Figure</button>
+              <button class="pr-eltype-btn" data-eltype="table">📊 Table</button>
+              <button class="pr-eltype-btn" data-eltype="equation">∑ Equation</button>
+              <button class="pr-eltype-btn" data-eltype="area">▭ Region</button>
+            </div>
+          </div>
           <textarea id="pr-bubble-input" class="pr-note-input" rows="2"></textarea>
           <div class="pr-action-row">
             <button class="pr-act-btn pr-act-del" data-kind="delete">🔴 Delete</button>
@@ -1115,6 +2270,8 @@
             <div style="display:flex;gap:4px;">
               <button id="pr-side-ai" class="pr-mini-btn ai-accent">✨ AI Refine</button>
               <button id="pr-side-rev" class="pr-mini-btn">⇄ Flip</button>
+              <button id="pr-side-math" class="pr-mini-btn ai-accent" title="Visual Formula Editor">∑</button>
+              <button id="pr-side-tex" class="pr-mini-btn" title="Jump to LaTeX Source">&lt;/&gt;</button>
               <button id="pr-side-copy" class="pr-mini-btn">Copy</button>
             </div>
           </div>
@@ -1124,6 +2281,15 @@
           </div>
           <div id="pr-side-src" class="pr-side-src"></div>
           <div class="pr-review-box">
+            <div id="pr-side-region-bar" class="pr-region-composer-bar">
+              <img class="pr-region-composer-thumb" alt="Region preview" />
+              <div class="pr-eltype-row">
+                <button class="pr-eltype-btn active" data-eltype="figure">🖼️ Figure</button>
+                <button class="pr-eltype-btn" data-eltype="table">📊 Table</button>
+                <button class="pr-eltype-btn" data-eltype="equation">∑ Equation</button>
+                <button class="pr-eltype-btn" data-eltype="area">▭ Region</button>
+              </div>
+            </div>
             <textarea id="pr-side-input" class="pr-note-input" rows="2"></textarea>
             <div class="pr-action-row">
               <button class="pr-act-btn pr-act-del" data-kind="delete">🔴 Delete</button>
@@ -1157,16 +2323,111 @@
             </div>
           </div>
           <div id="pr-anno-list" style="flex:1;overflow-y:auto;"></div>
+          <div id="pr-latex-edits-wrap">
+            <div class="pr-edit-trail-hdr">
+              <span id="pr-latex-edits-title">📝 LaTeX Edit Trail (0)</span>
+              <button id="pr-latex-edits-clear" class="pr-mini-btn">Clear</button>
+            </div>
+            <div id="pr-latex-edits-list" style="max-height:170px;overflow-y:auto;"></div>
+          </div>
         </div>
       </div>
     `;
     document.body.appendChild(sidebar);
 
+    // 4. Feature 1: Bubble Mode In-Place Annotation Popover
+    const popover = document.createElement("div");
+    popover.id = "pr-anno-popover";
+    document.body.appendChild(popover);
+    popover.addEventListener("mouseenter", () => { clearTimeout(popoverHideTimer); });
+    popover.addEventListener("mouseleave", () => {
+      if (popoverPinnedOpen || popoverEditMode) return;
+      clearTimeout(popoverHideTimer);
+      popoverHideTimer = setTimeout(() => {
+        if (!popoverPinnedOpen && !popoverEditMode) closeAnnotationPopover();
+      }, 220);
+    });
+
+    // 5. Feature 2: Visual MathLive Formula Editor Modal
+    const mathBackdrop = document.createElement("div");
+    mathBackdrop.id = "pr-math-backdrop";
+    mathBackdrop.innerHTML = `
+      <div id="pr-math-modal" role="dialog" aria-modal="true">
+        <div class="pr-math-hdr">
+          <div class="pr-math-title-wrap">
+            <span id="pr-math-title" class="pr-math-title">∑ Visual Formula Editor (MathLive)</span>
+            <span id="pr-math-src-pill" class="pr-math-src-pill">📝 Review Formula Draft</span>
+          </div>
+          <button id="pr-math-close" class="pr-mini-btn">✕</button>
+        </div>
+        <div class="pr-math-body">
+          <div class="pr-math-ribbon">
+            <div class="pr-math-ribbon-row">
+              <button class="pr-math-key" data-tpl="\\frac{#@}{#?}" title="Fraction">a/b</button>
+              <button class="pr-math-key" data-tpl="^{#?}" title="Superscript">x²</button>
+              <button class="pr-math-key" data-tpl="_{#?}" title="Subscript">xᵢ</button>
+              <button class="pr-math-key" data-tpl="\\sqrt{#?}" title="Square Root">√x</button>
+              <button class="pr-math-key" data-tpl="\\sum_{#?}^{#?}" title="Summation">∑</button>
+              <button class="pr-math-key" data-tpl="\\int_{#?}^{#?}" title="Integral">∫</button>
+              <button class="pr-math-key" data-tpl="\\frac{\\partial #?}{\\partial #?}" title="Partial Derivative">∂/∂x</button>
+              <button class="pr-math-key" data-tpl="\\lim_{#? \\to #?}" title="Limit">lim</button>
+              <button class="pr-math-key" data-tpl="\\begin{bmatrix} #? & #? \\\\ #? & #? \\end{bmatrix}" title="2x2 Matrix">[2×2]</button>
+              <button class="pr-math-key" data-tpl="\\tilde{#?}" title="Tilde">x̃</button>
+              <button class="pr-math-key" data-tpl="\\hat{#?}" title="Hat">x̂</button>
+              <button class="pr-math-key" data-tpl="\\mathbb{R}" title="Real Set">ℝ</button>
+              <button id="pr-math-kbd-btn" class="pr-math-key kbd-toggle" type="button">⌨ Math Keyboard</button>
+            </div>
+            <div class="pr-math-ribbon-row">
+              <button class="pr-math-key" data-tpl="\\alpha">α</button>
+              <button class="pr-math-key" data-tpl="\\beta">β</button>
+              <button class="pr-math-key" data-tpl="\\gamma">γ</button>
+              <button class="pr-math-key" data-tpl="\\delta">δ</button>
+              <button class="pr-math-key" data-tpl="\\theta">θ</button>
+              <button class="pr-math-key" data-tpl="\\lambda">λ</button>
+              <button class="pr-math-key" data-tpl="\\mu">μ</button>
+              <button class="pr-math-key" data-tpl="\\sigma">σ</button>
+              <button class="pr-math-key" data-tpl="\\omega">ω</button>
+              <button class="pr-math-key" data-tpl="\\Sigma">Σ</button>
+              <button class="pr-math-key" data-tpl="\\Omega">Ω</button>
+              <button class="pr-math-key" data-tpl="\\in">∈</button>
+              <button class="pr-math-key" data-tpl="\\le">≤</button>
+              <button class="pr-math-key" data-tpl="\\ge">≥</button>
+              <button class="pr-math-key" data-tpl="\\neq">≠</button>
+              <button class="pr-math-key" data-tpl="\\approx">≈</button>
+              <button class="pr-math-key" data-tpl="\\to">→</button>
+              <button class="pr-math-key" data-tpl="\\times">×</button>
+              <button class="pr-math-key" data-tpl="\\pm">±</button>
+              <button class="pr-math-key" data-tpl="\\infty">∞</button>
+            </div>
+          </div>
+          <div class="pr-math-field-wrap">
+            <math-field id="pr-mathfield" smart-fence="true" smart-superscript="true"></math-field>
+          </div>
+          <div class="pr-math-latex-label">
+            <span id="pr-math-latex-label">Live LaTeX Source (two-way synced with visual editor above)</span>
+          </div>
+          <textarea id="pr-math-latex" rows="2" spellcheck="false" placeholder="e.g. H^{(l+1)} = \sigma\left(\sum_{k=0}^{K} \theta_k T_k(\tilde{L}_t) H^{(l)} W_k\right)"></textarea>
+        </div>
+        <div class="pr-math-footer">
+          <div class="pr-math-footer-group">
+            <button id="pr-math-apply-tex" class="pr-math-btn tex-save" disabled>✅ Write Back to .tex</button>
+            <button id="pr-math-build-tex" class="pr-math-btn tex-build" style="display:none;">⚡ Rebuild PDF</button>
+            <button id="pr-math-save-anno" class="pr-math-btn anno-save">📝 Attach to Review / .review.md</button>
+          </div>
+          <div class="pr-math-footer-group">
+            <button id="pr-math-copy" class="pr-math-btn secondary">📋 Copy LaTeX</button>
+            <button id="pr-math-cancel" class="pr-math-btn secondary">Cancel</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(mathBackdrop);
+
     const toast = document.createElement("div");
     toast.id = "pr-toast";
     document.body.appendChild(toast);
 
-    [pill, bubble, sidebar].forEach((el) => {
+    [pill, bubble, sidebar, popover, mathBackdrop].forEach((el) => {
       el.addEventListener("mousedown", (e) => e.stopPropagation());
       el.addEventListener("mouseup", (e) => e.stopPropagation());
     });
@@ -1232,6 +2493,140 @@
       }
     });
     document.getElementById("pr-btn-pin").addEventListener("click", () => setPinMode(!pinMode));
+
+    const openMathFromCurrentContext = () => {
+      if (pendingTarget) {
+        const c = getItemCenterPct(pendingTarget);
+        openMathModal({
+          annotationId: pendingTarget.editingId || null,
+          initialLatex: pendingTarget.formulaLatex || "",
+          query: {
+            page: pendingTarget.page,
+            xPct: c.xPct,
+            yPct: c.yPct,
+            selectedText: pendingTarget.selectedText || "",
+            contextBefore: pendingTarget.contextBefore || "",
+            contextAfter: pendingTarget.contextAfter || "",
+            regionLabel: pendingTarget.regionLabel || "",
+            elementType: pendingTarget.elementType || "equation"
+          },
+          autoResolveTex: true
+        });
+      } else {
+        openMathModal({ annotationId: null, initialLatex: "", query: null, autoResolveTex: false });
+      }
+    };
+
+    const openLatexFromCurrentContext = (autoBubble) => {
+      if (pendingTarget) {
+        const c = getItemCenterPct(pendingTarget);
+        triggerOpenLatexSource({
+          page: pendingTarget.page,
+          xPct: c.xPct,
+          yPct: c.yPct,
+          selectedText: pendingTarget.selectedText || "",
+          contextBefore: pendingTarget.contextBefore || "",
+          contextAfter: pendingTarget.contextAfter || "",
+          regionLabel: pendingTarget.regionLabel || "",
+          elementType: pendingTarget.elementType || "",
+          allowMainFallback: true,
+          autoBubble
+        });
+      } else {
+        triggerOpenLatexSource({ allowMainFallback: true, autoBubble });
+      }
+    };
+
+    document.getElementById("pr-btn-math").addEventListener("click", openMathFromCurrentContext);
+    document.getElementById("pr-bubble-math").addEventListener("click", openMathFromCurrentContext);
+    document.getElementById("pr-side-math").addEventListener("click", openMathFromCurrentContext);
+    document.getElementById("pr-btn-latex").addEventListener("click", () => openLatexFromCurrentContext(true));
+    document.getElementById("pr-bubble-tex").addEventListener("click", () => openLatexFromCurrentContext(true));
+    document.getElementById("pr-side-tex").addEventListener("click", () => openLatexFromCurrentContext(false));
+
+    // Region element-type pickers in bubble & sidebar composer
+    document.querySelectorAll(".pr-region-composer-bar .pr-eltype-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!pendingTarget) return;
+        pendingTarget.elementType = btn.dataset.eltype || "figure";
+        syncRegionComposerBars();
+      });
+    });
+
+    // MathLive Modal event wiring
+    const mf = document.getElementById("pr-mathfield");
+    const mathLatexTa = document.getElementById("pr-math-latex");
+    if (mf && mathLatexTa) {
+      mf.addEventListener("input", () => {
+        mathUserEdited = true;
+        if (mathLatexTa.value !== mf.value) mathLatexTa.value = mf.value;
+      });
+      mathLatexTa.addEventListener("input", () => {
+        mathUserEdited = true;
+        if (mf.value !== mathLatexTa.value) mf.value = mathLatexTa.value;
+      });
+    }
+    mathBackdrop.querySelectorAll(".pr-math-key[data-tpl]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!mf) return;
+        mathUserEdited = true;
+        const tpl = btn.dataset.tpl;
+        try {
+          if (typeof mf.executeCommand === "function") {
+            mf.executeCommand(["insert", tpl]);
+          } else {
+            mf.value = (mf.value || "") + tpl.replace(/#[@?]/g, "");
+          }
+          mf.focus();
+          if (mathLatexTa) mathLatexTa.value = mf.value;
+        } catch (_) {}
+      });
+    });
+    const kbdToggleBtn = document.getElementById("pr-math-kbd-btn");
+    if (kbdToggleBtn) {
+      kbdToggleBtn.addEventListener("click", () => {
+        try {
+          if (window.mathVirtualKeyboard) {
+            if (window.mathVirtualKeyboard.visible) window.mathVirtualKeyboard.hide();
+            else {
+              if (mf) mf.focus();
+              window.mathVirtualKeyboard.show();
+            }
+          }
+        } catch (_) {}
+      });
+    }
+    document.getElementById("pr-math-close").addEventListener("click", closeMathModal);
+    document.getElementById("pr-math-cancel").addEventListener("click", closeMathModal);
+    mathBackdrop.addEventListener("click", (e) => {
+      if (e.target === mathBackdrop) closeMathModal();
+    });
+    document.getElementById("pr-math-copy").addEventListener("click", () => {
+      const val = (mathLatexTa && mathLatexTa.value.trim()) || (mf && mf.value.trim()) || "";
+      if (!val) { showToast(T().mathEmptyToast); return; }
+      navigator.clipboard.writeText(val).then(() => showToast(T().copiedBtn, 1400));
+    });
+    document.getElementById("pr-math-save-anno").addEventListener("click", () => {
+      const val = (mathLatexTa && mathLatexTa.value.trim()) || (mf && mf.value.trim()) || "";
+      saveFormulaToAnnotation(val);
+    });
+    document.getElementById("pr-math-apply-tex").addEventListener("click", () => {
+      const val = (mathLatexTa && mathLatexTa.value.trim()) || (mf && mf.value.trim()) || "";
+      if (!val) { showToast(T().mathEmptyToast); return; }
+      if (!mathLinkedSource || !mathLinkedSource.fileUriStr || !mathLinkedSource.block) return;
+      if (vscodeApi) {
+        vscodeApi.postMessage({
+          type: "apply-formula-to-tex",
+          fileUriStr: mathLinkedSource.fileUriStr,
+          block: mathLinkedSource.block,
+          newLatex: val
+        });
+      }
+    });
+    document.getElementById("pr-math-build-tex").addEventListener("click", () => {
+      if (vscodeApi) vscodeApi.postMessage({ type: "trigger-latex-build" });
+    });
+
     document.getElementById("pr-btn-save").addEventListener("click", () => triggerSaveToDisk({ silent: false, copyPrompt: true }));
     document.getElementById("pr-side-save").addEventListener("click", () => triggerSaveToDisk({ silent: false, copyPrompt: true }));
     document.getElementById("pr-btn-open-md").addEventListener("click", () => {
@@ -1282,16 +2677,28 @@
     });
     document.getElementById("pr-btn-purge-res").addEventListener("click", () => {
       const before = annotations.length;
+      const toRemove = annotations.filter((x) => x.resolved);
+      if (toRemove.length === 0) { showToast(T().noPurgeToast); return; }
+      toRemove.forEach((x) => {
+        if (x.snapshotPath && vscodeApi) vscodeApi.postMessage({ type: "delete-region-snapshot", snapshotPath: x.snapshotPath });
+      });
       annotations = annotations.filter((x) => !x.resolved);
-      if (annotations.length === before) { showToast(T().noPurgeToast); return; }
+      closeAnnotationPopover();
       renderAllVisiblePages();
       scheduleAutoSave();
       showToast(T().purgedToast(before - annotations.length));
     });
+    document.getElementById("pr-latex-edits-clear").addEventListener("click", () => {
+      if (vscodeApi) vscodeApi.postMessage({ type: "clear-latex-edits" });
+    });
     document.getElementById("pr-side-clear").addEventListener("click", () => {
       if (!annotations.length) return;
+      annotations.forEach((x) => {
+        if (x.snapshotPath && vscodeApi) vscodeApi.postMessage({ type: "delete-region-snapshot", snapshotPath: x.snapshotPath });
+      });
       saveSeq++;
       annotations = [];
+      closeAnnotationPopover();
       renderAllVisiblePages();
       triggerSaveToDisk({ silent: true, copyPrompt: false });
       refreshSaveButtonCounts();
@@ -1304,13 +2711,17 @@
 
     bubble.querySelectorAll(".pr-act-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const k = pendingTarget && pendingTarget.pinX !== undefined && btn.dataset.kind === "modify" ? "pin" : btn.dataset.kind;
+        const k = pendingTarget && pendingTarget.isRegion
+          ? "region"
+          : (pendingTarget && pendingTarget.pinX !== undefined && btn.dataset.kind === "modify" ? "pin" : btn.dataset.kind);
         commitAnnotation(k, document.getElementById("pr-bubble-input"));
       });
     });
     sidebar.querySelectorAll(".pr-act-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const k = pendingTarget && pendingTarget.pinX !== undefined && btn.dataset.kind === "modify" ? "pin" : btn.dataset.kind;
+        const k = pendingTarget && pendingTarget.isRegion
+          ? "region"
+          : (pendingTarget && pendingTarget.pinX !== undefined && btn.dataset.kind === "modify" ? "pin" : btn.dataset.kind);
         commitAnnotation(k, document.getElementById("pr-side-input"));
       });
     });
@@ -1321,12 +2732,12 @@
       inp.addEventListener("keydown", (e) => {
         if (e.altKey && altKindMap[e.key]) {
           e.preventDefault();
-          commitAnnotation(altKindMap[e.key], inp);
+          commitAnnotation(pendingTarget && pendingTarget.isRegion ? "region" : altKindMap[e.key], inp);
           return;
         }
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
-          const k = (pendingTarget && pendingTarget.pinX !== undefined) ? "pin" : "modify";
+          const k = (pendingTarget && pendingTarget.isRegion) ? "region" : ((pendingTarget && pendingTarget.pinX !== undefined) ? "pin" : "modify");
           commitAnnotation(k, inp);
         }
       });
@@ -1338,7 +2749,9 @@
         e.stopPropagation();
         triggerSaveToDisk({ silent: false, copyPrompt: true });
       } else if (e.key === "Escape") {
+        if (mathModalOpen) { closeMathModal(); return; }
         if (pinMode) setPinMode(false);
+        closeAnnotationPopover();
         bubble.style.display = "none";
       }
     }, true);
@@ -1402,6 +2815,15 @@
       }
     }
 
+    // Configure offline MathLive fonts & disable network audio
+    try {
+      const MFE = window.MathfieldElement || (window.MathLive && window.MathLive.MathfieldElement);
+      if (MFE) {
+        if (config.mathliveFontsUrl) MFE.fontsDirectory = config.mathliveFontsUrl;
+        MFE.soundsDirectory = null;
+      }
+    } catch (_) {}
+
     buildUi();
 
     PDFViewerApplicationOptions.set("cMapUrl", config.cMapUrl);
@@ -1444,16 +2866,160 @@
       });
     });
 
+    // Ctrl + Double-Click anywhere on PDF -> Instant SyncTeX / LaTeX Split Jump!
+    document.addEventListener("dblclick", (e) => {
+      if (!vscodeApi || !(e.ctrlKey || e.metaKey)) return;
+      const pageEl = e.target && e.target.closest ? e.target.closest(".page[data-page-number]") : null;
+      if (!pageEl) return;
+      e.preventDefault();
+      const pageNum = parseInt(pageEl.getAttribute("data-page-number"), 10) || 1;
+      const pr = pageEl.getBoundingClientRect();
+      const xPct = Math.min(0.99, Math.max(0.01, (e.clientX - pr.left) / pr.width));
+      const yPct = Math.min(0.99, Math.max(0.01, (e.clientY - pr.top) / pr.height));
+      const selText = cleanPdfText((window.getSelection() && window.getSelection().toString()) || "");
+      const pinInfo = capturePinAnchor(pageEl, e.clientX, e.clientY);
+      triggerOpenLatexSource({
+        page: pageNum,
+        xPct,
+        yPct,
+        selectedText: selText,
+        contextBefore: pinInfo.contextBefore,
+        allowMainFallback: true,
+        autoBubble: true
+      });
+    });
+
+    // Region Box Rubber-Band Draw + Dismiss Popover on PDF click
+    document.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      if (!e.target.closest || (!e.target.closest("#pr-anno-popover") && !e.target.closest(".pr-badge-tag"))) {
+        closeAnnotationPopover();
+      }
+      if (!pinMode) return;
+      const pageEl = e.target && e.target.closest ? e.target.closest(".page[data-page-number]") : null;
+      if (!pageEl) return;
+      e.preventDefault();
+      const pageRect = pageEl.getBoundingClientRect();
+      const marquee = document.createElement("div");
+      marquee.className = "pr-draw-marquee";
+      marquee.style.left = (e.clientX - pageRect.left) + "px";
+      marquee.style.top = (e.clientY - pageRect.top) + "px";
+      marquee.style.width = "0px";
+      marquee.style.height = "0px";
+      pageEl.appendChild(marquee);
+      regionDragState = {
+        pageEl,
+        pageRect,
+        startX: e.clientX,
+        startY: e.clientY,
+        curX: e.clientX,
+        curY: e.clientY,
+        marquee
+      };
+    });
+
+    document.addEventListener("mousemove", (e) => {
+      if (!regionDragState) return;
+      regionDragState.curX = e.clientX;
+      regionDragState.curY = e.clientY;
+      const pr = regionDragState.pageRect;
+      const x1 = Math.max(pr.left, Math.min(pr.right, regionDragState.startX));
+      const y1 = Math.max(pr.top, Math.min(pr.bottom, regionDragState.startY));
+      const x2 = Math.max(pr.left, Math.min(pr.right, e.clientX));
+      const y2 = Math.max(pr.top, Math.min(pr.bottom, e.clientY));
+      const left = Math.min(x1, x2) - pr.left;
+      const top = Math.min(y1, y2) - pr.top;
+      const w = Math.abs(x2 - x1);
+      const h = Math.abs(y2 - y1);
+      regionDragState.marquee.style.left = left + "px";
+      regionDragState.marquee.style.top = top + "px";
+      regionDragState.marquee.style.width = w + "px";
+      regionDragState.marquee.style.height = h + "px";
+    });
+
     document.addEventListener("mouseup", (e) => {
       if (!vscodeApi) return;
       lastMouseX = e.clientX;
       lastMouseY = e.clientY;
       const t = T();
 
+      if (regionDragState) {
+        const st = regionDragState;
+        regionDragState = null;
+        try { st.marquee.remove(); } catch (_) {}
+        const pr = st.pageRect;
+        const x1 = Math.max(pr.left, Math.min(pr.right, st.startX));
+        const y1 = Math.max(pr.top, Math.min(pr.bottom, st.startY));
+        const x2 = Math.max(pr.left, Math.min(pr.right, e.clientX));
+        const y2 = Math.max(pr.top, Math.min(pr.bottom, e.clientY));
+        const bw = Math.abs(x2 - x1);
+        const bh = Math.abs(y2 - y1);
+        setPinMode(false);
+
+        if (bw >= 14 && bh >= 14) {
+          // Dragged Region Box (Figure / Table / Equation / Area)
+          const pageNum = parseInt(st.pageEl.getAttribute("data-page-number"), 10) || 1;
+          const region = {
+            x: +((Math.min(x1, x2) - pr.left) / pr.width).toFixed(5),
+            y: +((Math.min(y1, y2) - pr.top) / pr.height).toFixed(5),
+            w: +(bw / pr.width).toFixed(5),
+            h: +(bh / pr.height).toFixed(5)
+          };
+          const meta = detectRegionMeta(st.pageEl, region);
+          const snapshotDataUrl = cropPageCanvasRegion(st.pageEl, region);
+          pendingTarget = {
+            isRegion: true,
+            page: pageNum,
+            endPage: pageNum,
+            selectedText: "",
+            contextBefore: meta.nearbyText ? (t.pinNearbyPrefix + meta.nearbyText) : "",
+            contextAfter: "",
+            rects: [],
+            pageRects: [],
+            region,
+            elementType: meta.elementType,
+            regionLabel: meta.regionLabel,
+            snapshotDataUrl
+          };
+          syncRegionComposerBars();
+          activeCardState = { mode: "region" };
+          updateFlipButtonLabels();
+          const lbl = meta.regionLabel ? `${meta.regionLabel} · ` : "";
+          const desc = `${formatPageRange(pendingTarget)} · ${lbl}` + (pendingTarget.contextBefore || t.regionLocation);
+          if (displayMode === "bubble") {
+            showBubbleAt(Math.max(x1, x2), Math.max(y1, y2), t.regionPrompt, desc, t.regionLocation);
+            const bi = document.getElementById("pr-bubble-input");
+            if (bi) bi.focus();
+          } else {
+            updateSidebar(t.regionPrompt, desc, t.regionLocation);
+            const si = document.getElementById("pr-side-input");
+            if (si) si.focus();
+          }
+        } else {
+          // Single-click Pin Note
+          pendingTarget = capturePinAnchor(st.pageEl, e.clientX, e.clientY);
+          syncRegionComposerBars();
+          activeCardState = { mode: "pin" };
+          updateFlipButtonLabels();
+          const desc = `${formatPageRange(pendingTarget)} ` + (pendingTarget.contextBefore ? `(${pendingTarget.contextBefore})` : "");
+          if (displayMode === "bubble") {
+            showBubbleAt(e.clientX, e.clientY, t.pinPrompt, desc, t.pinLocation);
+            const bi = document.getElementById("pr-bubble-input");
+            if (bi) bi.focus();
+          } else {
+            updateSidebar(t.pinPrompt, desc, t.pinLocation);
+            const si = document.getElementById("pr-side-input");
+            if (si) si.focus();
+          }
+        }
+        return;
+      }
+
       if (pinMode) {
         const pageEl = e.target && e.target.closest ? e.target.closest(".page[data-page-number]") : null;
         if (pageEl) {
           pendingTarget = capturePinAnchor(pageEl, e.clientX, e.clientY);
+          syncRegionComposerBars();
           setPinMode(false);
           activeCardState = { mode: "pin" };
           updateFlipButtonLabels();
@@ -1501,6 +3067,7 @@
             pageRects: []
           };
         }
+        syncRegionComposerBars();
 
         const pageTag = `${formatPageRange(pendingTarget)} · "${cleaned}"`;
         updateFlipButtonLabels();
@@ -1560,6 +3127,7 @@
           applyLocaleToStaticUi();
         }
         annotations = Array.isArray(msg.items) ? msg.items : [];
+        latexEdits = Array.isArray(msg.latexEdits) ? msg.latexEdits : [];
         dirtyUnsaved = false;
         refreshSaveButtonCounts();
         renderAllVisiblePages();
@@ -1567,27 +3135,135 @@
       }
 
       if (msg.type === "sync-annotations") {
-        annotations = Array.isArray(msg.items) ? msg.items : [];
-        dirtyUnsaved = false;
-        refreshSaveButtonCounts();
-        renderAllVisiblePages();
+        if (!isTransformingRegion) {
+          annotations = Array.isArray(msg.items) ? msg.items : [];
+          if (Array.isArray(msg.latexEdits)) latexEdits = msg.latexEdits;
+          dirtyUnsaved = false;
+          refreshSaveButtonCounts();
+          renderAllVisiblePages();
+          if (activePopoverId) renderPopoverContent();
+        }
         showToast(t.syncedMdToast, 2400);
         return;
       }
 
       if (msg.type === "save-ok") {
         const isLatest = msg.saveSeq === undefined || msg.saveSeq === saveSeq;
-        if (isLatest) {
-          if (Array.isArray(msg.items)) annotations = msg.items;
+        if (isLatest && !isTransformingRegion) {
+          if (Array.isArray(msg.items)) {
+            const prevPreviews = new Map(annotations.filter((a) => a && a.snapshotPreviewUri).map((a) => [a.id, a.snapshotPreviewUri]));
+            annotations = msg.items.map((it) => {
+              if (!it.snapshotPreviewUri && prevPreviews.has(it.id)) {
+                return Object.assign({}, it, { snapshotPreviewUri: prevPreviews.get(it.id) });
+              }
+              return it;
+            });
+          }
+          if (Array.isArray(msg.latexEdits)) latexEdits = msg.latexEdits;
           dirtyUnsaved = false;
           refreshSaveButtonCounts();
           renderAllVisiblePages();
+          if (activePopoverId) renderPopoverContent();
         }
         if (msg.copiedPrompt) {
           showToast(t.savedCopiedToast(msg.count, msg.pendingCount), 3400);
         } else if (!msg.silent) {
           showToast(t.savedToast, 1800);
         }
+        return;
+      }
+
+      if (msg.type === "region-snapshot-saved") {
+        const hit = annotations.find((x) => x.id === msg.id);
+        if (hit) {
+          hit.snapshotPath = msg.snapshotPath || hit.snapshotPath || "";
+          if (msg.previewUri) hit.snapshotPreviewUri = msg.previewUri;
+          scheduleAutoSave();
+          if (activePopoverId === hit.id) renderPopoverContent();
+        }
+        return;
+      }
+
+      if (msg.type === "latex-source-result") {
+        if (msg.ok) {
+          const latexBtn = document.getElementById("pr-btn-latex");
+          if (latexBtn) latexBtn.classList.add("active-latex");
+          if (msg.annotationId) {
+            const ann = annotations.find((x) => x.id === msg.annotationId);
+            if (ann) {
+              ann.sourceRef = { file: msg.displayFile, line: msg.startLine || msg.line || 1 };
+              scheduleAutoSave();
+              if (activePopoverId === ann.id) renderPopoverContent();
+            }
+          }
+          showToast(t.latexOpenedToast(msg.displayFile, msg.startLine || msg.line || 1), 2600);
+        } else {
+          showToast(msg.message || "No .tex source found.", 2800);
+        }
+        return;
+      }
+
+      if (msg.type === "formula-source-resolved") {
+        if (msg.reqId !== mathReqSeq) return;
+        const srcPill = document.getElementById("pr-math-src-pill");
+        const applyBtn = document.getElementById("pr-math-apply-tex");
+        const buildBtn = document.getElementById("pr-math-build-tex");
+        const mf = document.getElementById("pr-mathfield");
+        const ta = document.getElementById("pr-math-latex");
+
+        if (msg.found && msg.block && msg.block.kind === "equation") {
+          mathLinkedSource = { fileUriStr: msg.fileUriStr, displayFile: msg.displayFile, block: msg.block };
+          if (srcPill) {
+            srcPill.className = "pr-math-src-pill linked";
+            srcPill.textContent = t.mathLinkedPill(msg.displayFile, msg.block.startLine) + (msg.block.label ? ` (${msg.block.label})` : "");
+          }
+          if (applyBtn) applyBtn.disabled = false;
+          if (buildBtn) buildBtn.style.display = "inline-block";
+          if (!mathUserEdited && msg.block.innerLatex) {
+            if (mf) mf.value = msg.block.innerLatex;
+            if (ta) ta.value = msg.block.innerLatex;
+          }
+        } else if (msg.found && msg.displayFile) {
+          if (srcPill) {
+            srcPill.className = "pr-math-src-pill";
+            srcPill.textContent = t.mathLinkedPill(msg.displayFile, msg.line || 1);
+          }
+          if (applyBtn) applyBtn.disabled = true;
+        } else {
+          if (srcPill) {
+            srcPill.className = "pr-math-src-pill";
+            srcPill.textContent = t.mathDraftPill;
+          }
+          if (applyBtn) applyBtn.disabled = true;
+        }
+        return;
+      }
+
+      if (msg.type === "latex-edits-updated") {
+        latexEdits = Array.isArray(msg.latexEdits) ? msg.latexEdits : [];
+        refreshSaveButtonCounts();
+        if (msg.changedFile && msg.addedCount > 0) {
+          showToast(t.latexTrailSyncedToast(msg.changedFile), 2400);
+        }
+        return;
+      }
+
+      if (msg.type === "formula-applied-to-tex") {
+        if (msg.ok) {
+          if (mathLinkedSource && msg.newBlock) mathLinkedSource.block = msg.newBlock;
+          if (Array.isArray(msg.latexEdits)) {
+            latexEdits = msg.latexEdits;
+            refreshSaveButtonCounts();
+          }
+          showToast(t.mathSavedTexToast(msg.displayFile, msg.startLine, Boolean(msg.loggedToMd)), 3200);
+        } else {
+          showToast("⚠️ " + (msg.errorMsg || "Failed to update .tex"), 3200);
+        }
+        return;
+      }
+
+      if (msg.type === "latex-build-status") {
+        showToast(msg.message || "", 2800);
         return;
       }
 

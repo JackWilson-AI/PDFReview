@@ -14,7 +14,7 @@ const REVIEW_PRESETS = {
             label: "General Document",
             rules: [
                 "Locate each open (`- [ ]`) review comment in the corresponding source file(s) (`.tex`, `.md`, `.typ`, `.docx`, etc.) using its PDF page, exact excerpt, and surrounding context anchor:",
-                "1. For **🔴 [Delete] / 🔵 [Modify] / 🟢 [Insert After] / 📌 [Pin Note]**: apply the revision accurately, rebuild/update the PDF, and check off `- [ ]` to `- [x]` (optionally append `- **AI Resolution**: <summary>`).",
+                "1. For **🔴 [Delete] / 🔵 [Modify] / 🟢 [Insert After] / 📌 [Pin Note] / ▭ [Region Box]**: apply the revision accurately (inspect any linked PNG snapshot or `$$...$$` LaTeX formula), rebuild/update the PDF, and check off `- [ ]` to `- [x]` (optionally append `- **AI Resolution**: <summary>`).",
                 "2. For **🟡 [Question]**: **do NOT edit the source file yet**—explain and discuss in chat first, then wait for confirmation."
             ],
             promptHint: ""
@@ -23,7 +23,7 @@ const REVIEW_PRESETS = {
             label: "通用文档审阅",
             rules: [
                 "请根据每条待处理（`- [ ]`）批注的【PDF 页码】、【选中原文】与【上下文锚点】，在对应的源文件（`.tex` / `.md` / `.typ` / `.docx` 等）中精准定位：",
-                "1. 标有 **🔴【删除】 / 🔵【修改/替换】 / 🟢【在此后插入】 / 📌【定点便签】** 的条目：逐条完成修改并重新编译/更新 PDF，将对应条目的 `- [ ]` 勾为 `- [x]`（可选补充一行 `- **AI 处理记录**：简述修改`）；",
+                "1. 标有 **🔴【删除】 / 🔵【修改/替换】 / 🟢【在此后插入】 / 📌【定点便签】 / ▭【图表框选】** 的条目：逐条完成修改（如有附带裁图或 `$$...$$` 公式请结合源码精准修订）并重新编译/更新 PDF，将对应条目的 `- [ ]` 勾为 `- [x]`（可选补充一行 `- **AI 处理记录**：简述修改`）；",
                 "2. 标有 **🟡【疑问/先讨论】** 的条目：**严禁擅自改稿**，请先在对话框向用户解释分析并给出建议，待确认后再动源码。"
             ],
             promptHint: ""
@@ -111,8 +111,37 @@ const TYPE_META = {
     pin: {
         en:      { badge: "📌 [Pin Note]",     short: "📌 Pin",      defaultNote: "Review the figure, equation, table, or layout at this position." },
         "zh-CN": { badge: "📌 【定点便签】",    short: "📌 便签",      defaultNote: "请查看该位置对应的图表、公式或版式问题。" }
+    },
+    region: {
+        en:      { badge: "▭ [Region Box]",    short: "▭ Region",    defaultNote: "Review and revise the highlighted figure, table, equation, or region." },
+        "zh-CN": { badge: "▭ 【区域框选】",     short: "▭ 框选",      defaultNote: "请检查并修正框选区域对应的图片、表格、公式或版式。" }
     }
 };
+
+const REGION_ELEMENT_META = {
+    figure: {
+        en:      { badge: "🖼️ [Figure Review]",   short: "🖼️ Figure" },
+        "zh-CN": { badge: "🖼️ 【图片批注】",       short: "🖼️ 图片" }
+    },
+    table: {
+        en:      { badge: "📊 [Table Review]",    short: "📊 Table" },
+        "zh-CN": { badge: "📊 【表格批注】",       short: "📊 表格" }
+    },
+    equation: {
+        en:      { badge: "∑ [Equation Review]",  short: "∑ Equation" },
+        "zh-CN": { badge: "∑ 【公式批注】",        short: "∑ 公式" }
+    },
+    area: {
+        en:      { badge: "▭ [Region Review]",    short: "▭ Region" },
+        "zh-CN": { badge: "▭ 【区域批注】",        short: "▭ 区域" }
+    }
+};
+
+function getRegionElementMeta(elementType, locale) {
+    const loc = normalizeLocale(locale);
+    const entry = REGION_ELEMENT_META[elementType] || REGION_ELEMENT_META.area;
+    return entry[loc] || entry.en;
+}
 
 function getPresetMeta(presetKey, locale) {
     const loc = normalizeLocale(locale);
@@ -138,7 +167,9 @@ module.exports = {
     normalizeLocale,
     REVIEW_PRESETS,
     TYPE_META,
+    REGION_ELEMENT_META,
     getPresetMeta,
     getTypeMeta,
+    getRegionElementMeta,
     listPresets
 };

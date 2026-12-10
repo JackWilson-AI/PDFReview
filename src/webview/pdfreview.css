@@ -72,6 +72,25 @@ body.pr-sidebar-mode #pr-control-pill {
   color: #fff;
   border-color: #fbbf24;
 }
+.pr-pill-btn.math-btn {
+  background: rgba(139, 92, 246, 0.28);
+  color: #ede9fe;
+  border-color: rgba(167, 139, 250, 0.45);
+}
+.pr-pill-btn.math-btn:hover {
+  background: rgba(139, 92, 246, 0.48);
+}
+.pr-pill-btn.latex-btn {
+  background: rgba(14, 165, 233, 0.24);
+  color: #bae6fd;
+  border-color: rgba(56, 189, 248, 0.45);
+  font-weight: 600;
+}
+.pr-pill-btn.latex-btn:hover,
+.pr-pill-btn.latex-btn.active-latex {
+  background: rgba(2, 132, 199, 0.65);
+  color: #fff;
+}
 .pr-pill-btn.engine-openai {
   background: rgba(124, 58, 237, 0.44);
   border-color: rgba(167, 139, 250, 0.55);
@@ -198,9 +217,97 @@ body.pr-sidebar-mode #pr-control-pill {
   padding: 2px 7px;
   font-size: 11px;
 }
+.pr-badge-region {
+  background: #0284c7;
+  transform: translate(0, -100%);
+  padding: 2px 7px;
+  font-size: 10.5px;
+  cursor: grab;
+}
+.pr-badge-region:active {
+  cursor: grabbing;
+}
+.pr-badge-region.el-figure   { background: #0284c7; }
+.pr-badge-region.el-table    { background: #0d9488; }
+.pr-badge-region.el-equation { background: #7c3aed; }
+.pr-badge-region.el-area     { background: #2563eb; }
 .pr-badge-tag.pr-resolved {
   background: #15803d;
   opacity: 0.68;
+}
+
+/* Interactive Draggable & Resizable Region Box (Figure / Table / Equation / Area) */
+.pr-region-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid rgba(14, 165, 233, 0.92);
+  background: rgba(14, 165, 233, 0.10);
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 7;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.pr-region-box.el-figure {
+  border-color: rgba(14, 165, 233, 0.95);
+  background: rgba(14, 165, 233, 0.09);
+}
+.pr-region-box.el-table {
+  border-color: rgba(20, 184, 166, 0.95);
+  background: rgba(20, 184, 166, 0.09);
+}
+.pr-region-box.el-equation {
+  border-color: rgba(139, 92, 246, 0.95);
+  background: rgba(139, 92, 246, 0.10);
+}
+.pr-region-box.pr-resolved {
+  border-color: rgba(22, 163, 74, 0.65);
+  border-style: dashed;
+  background: rgba(34, 197, 94, 0.07);
+}
+.pr-region-box.pr-flash {
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.65);
+  animation: none;
+}
+.pr-region-edge-hit {
+  position: absolute;
+  pointer-events: auto;
+  cursor: move;
+}
+.pr-region-edge-top    { top: -4px; left: 6px; right: 6px; height: 8px; }
+.pr-region-edge-bottom { bottom: -4px; left: 6px; right: 6px; height: 8px; }
+.pr-region-edge-left   { left: -4px; top: 6px; bottom: 6px; width: 8px; }
+.pr-region-edge-right  { right: -4px; top: 6px; bottom: 6px; width: 8px; }
+
+.pr-resize-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #ffffff;
+  border: 2px solid #0284c7;
+  border-radius: 2px;
+  pointer-events: auto;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  opacity: 0.85;
+  z-index: 9;
+}
+.pr-region-box.el-table .pr-resize-handle    { border-color: #0d9488; }
+.pr-region-box.el-equation .pr-resize-handle { border-color: #7c3aed; }
+.pr-region-box.pr-resolved .pr-resize-handle { border-color: #16a34a; }
+.pr-resize-handle:hover { transform: scale(1.22); opacity: 1; }
+.pr-resize-handle.nw { left: -5px; top: -5px; cursor: nwse-resize; }
+.pr-resize-handle.ne { right: -5px; top: -5px; cursor: nesw-resize; }
+.pr-resize-handle.sw { left: -5px; bottom: -5px; cursor: nesw-resize; }
+.pr-resize-handle.se { right: -5px; bottom: -5px; cursor: nwse-resize; }
+
+/* Live Marquee while dragging a Region Box */
+.pr-draw-marquee {
+  position: absolute;
+  border: 2px dashed #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 15;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.45);
 }
 .pr-badge-cont {
   opacity: 0.8;
@@ -528,6 +635,9 @@ body.pr-sidebar-mode #pr-sidebar {
 .pr-anno-item.kind-insert   { border-left-color: #059669; }
 .pr-anno-item.kind-question { border-left-color: #d97706; }
 .pr-anno-item.kind-pin      { border-left-color: #7c3aed; }
+.pr-anno-item.kind-region   { border-left-color: #0284c7; }
+.pr-anno-item.kind-region.el-table    { border-left-color: #0d9488; }
+.pr-anno-item.kind-region.el-equation { border-left-color: #7c3aed; }
 .pr-anno-item.is-resolved {
   opacity: 0.62;
   border-left-color: #16a34a;
@@ -601,3 +711,447 @@ body.pr-sidebar-mode #pr-sidebar {
 #pr-toast.show {
   opacity: 1;
 }
+
+/* =====================================================================
+ * Feature 1: Bubble Mode In-Place Annotation Popover Card
+ * ===================================================================== */
+#pr-anno-popover {
+  position: fixed;
+  z-index: 99998;
+  width: 372px;
+  max-width: calc(100vw - 24px);
+  background: #111a2d;
+  color: #f1f5f9;
+  border: 1px solid rgba(96, 165, 250, 0.42);
+  border-left: 4px solid #2563eb;
+  border-radius: 9px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  display: none;
+  overflow: hidden;
+}
+#pr-anno-popover.kind-delete   { border-left-color: #dc2626; }
+#pr-anno-popover.kind-modify   { border-left-color: #2563eb; }
+#pr-anno-popover.kind-insert   { border-left-color: #059669; }
+#pr-anno-popover.kind-question { border-left-color: #d97706; }
+#pr-anno-popover.kind-pin      { border-left-color: #7c3aed; }
+#pr-anno-popover.kind-region   { border-left-color: #0284c7; }
+#pr-anno-popover.is-resolved   { border-left-color: #16a34a; }
+
+.pr-pop-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px;
+  background: #1a263e;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+.pr-pop-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.pr-pop-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.pr-pop-actions .pr-mini-btn {
+  padding: 2px 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.pr-pop-actions .pr-pop-resolve.done {
+  background: rgba(22, 163, 74, 0.32);
+  color: #86efac;
+  border-color: rgba(74, 222, 128, 0.45);
+}
+.pr-pop-actions .pr-pop-del:hover {
+  background: rgba(220, 38, 38, 0.65);
+  color: #fff;
+}
+.pr-pop-body {
+  padding: 9px 11px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.pr-pop-quote {
+  font-size: 11.5px;
+  color: #94a3b8;
+  margin-bottom: 6px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.pr-pop-note {
+  font-size: 13px;
+  color: #f8fafc;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+#pr-anno-popover.is-resolved .pr-pop-note {
+  text-decoration: line-through;
+  color: #94a3b8;
+}
+.pr-pop-thumb-wrap {
+  margin: 6px 0;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff;
+  max-height: 128px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pr-pop-thumb-wrap img {
+  max-width: 100%;
+  max-height: 124px;
+  object-fit: contain;
+  display: block;
+}
+.pr-formula-chip {
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #0f172a;
+  border: 1px solid rgba(139, 92, 246, 0.45);
+  overflow-x: auto;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.pr-formula-chip-code {
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 11.5px;
+  color: #334155;
+  word-break: break-all;
+}
+.pr-source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(14, 165, 233, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7dd3fc;
+  font-size: 11px;
+  cursor: pointer;
+}
+.pr-source-badge:hover {
+  background: rgba(14, 165, 233, 0.35);
+  color: #fff;
+}
+.pr-pop-edit-area {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.pr-eltype-row {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.pr-eltype-btn {
+  flex: 1;
+  min-width: 58px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 5px;
+  padding: 4px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: center;
+}
+.pr-eltype-btn.active {
+  background: #0284c7;
+  color: #fff;
+  border-color: #38bdf8;
+}
+.pr-eltype-btn[data-eltype="table"].active    { background: #0d9488; border-color: #2dd4bf; }
+.pr-eltype-btn[data-eltype="equation"].active { background: #7c3aed; border-color: #a78bfa; }
+
+/* Element type picker inside Bubble / Sidebar composer when region box pending */
+.pr-region-composer-bar {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 5px;
+  padding: 6px 7px;
+  border-radius: 6px;
+  background: rgba(14, 165, 233, 0.11);
+  border: 1px solid rgba(56, 189, 248, 0.30);
+}
+.pr-region-composer-bar.show {
+  display: flex;
+}
+.pr-region-composer-thumb {
+  max-width: 100%;
+  max-height: 76px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: #fff;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  display: none;
+}
+.pr-region-composer-thumb.show {
+  display: block;
+}
+
+/* =====================================================================
+ * Feature 2: Visual MathLive Formula Editor Modal (MathType-style)
+ * ===================================================================== */
+#pr-math-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100005;
+  background: rgba(2, 6, 23, 0.68);
+  backdrop-filter: blur(3px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+#pr-math-backdrop.show {
+  display: flex;
+}
+#pr-math-modal {
+  width: 660px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 32px);
+  background: #0f172a;
+  color: #f1f5f9;
+  border: 1px solid rgba(139, 92, 246, 0.55);
+  border-radius: 12px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+.pr-math-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  background: #172038;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+.pr-math-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pr-math-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #e9d5ff;
+}
+.pr-math-src-pill {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+.pr-math-src-pill.linked {
+  background: rgba(22, 163, 74, 0.24);
+  color: #86efac;
+  border-color: rgba(74, 222, 128, 0.45);
+}
+.pr-math-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow-y: auto;
+}
+.pr-math-ribbon {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: #131c2e;
+  border: 1px solid #24324a;
+  border-radius: 8px;
+  padding: 7px 8px;
+}
+.pr-math-ribbon-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.pr-math-key {
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  border-radius: 5px;
+  padding: 2.5px 6px;
+  font-size: 11.8px;
+  font-family: "Cambria Math", "Times New Roman", "Segoe UI", serif;
+  cursor: pointer;
+  min-width: 24px;
+  text-align: center;
+  transition: all 0.12s;
+}
+.pr-math-key:hover {
+  background: #3b82f6;
+  border-color: #60a5fa;
+  color: #fff;
+}
+.pr-math-key.kbd-toggle {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-size: 11px;
+  background: rgba(124, 58, 237, 0.35);
+  border-color: rgba(167, 139, 250, 0.55);
+  color: #ede9fe;
+  margin-left: auto;
+}
+.pr-math-field-wrap {
+  background: #ffffff;
+  border: 2px solid #8b5cf6;
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+}
+math-field#pr-mathfield {
+  width: 100%;
+  font-size: 22px;
+  color: #0f172a;
+  background: transparent;
+  border: none;
+  outline: none;
+  --caret-color: #2563eb;
+  --selection-background-color: rgba(59, 130, 246, 0.24);
+  --contains-highlight-background-color: rgba(139, 92, 246, 0.12);
+}
+.pr-math-latex-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: #94a3b8;
+}
+#pr-math-latex {
+  width: 100%;
+  box-sizing: border-box;
+  background: #0b1120;
+  color: #93c5fd;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+  resize: vertical;
+  min-height: 54px;
+}
+#pr-math-latex:focus {
+  outline: none;
+  border-color: #8b5cf6;
+}
+.pr-math-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  background: #131c2e;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+.pr-math-footer-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pr-math-btn {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: filter 0.12s, opacity 0.12s;
+}
+.pr-math-btn:hover:not(:disabled) {
+  filter: brightness(1.14);
+}
+.pr-math-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.pr-math-btn.tex-save  { background: #15803d; color: #fff; }
+.pr-math-btn.tex-build { background: #0284c7; color: #fff; }
+.pr-math-btn.anno-save { background: #2563eb; color: #fff; }
+.pr-math-btn.secondary { background: rgba(255, 255, 255, 0.10); color: #e2e8f0; border-color: #334155; }
+/* Ensure MathLive virtual keyboard renders cleanly above our modal */
+.ML__keyboard {
+  z-index: 100020 !important;
+}
+
+/* Direct LaTeX Edit Trail Section in Sidebar */
+#pr-latex-edits-wrap {
+  display: none;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(56, 189, 248, 0.30);
+}
+#pr-latex-edits-wrap.show {
+  display: block;
+}
+.pr-edit-trail-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #7dd3fc;
+  margin-bottom: 5px;
+}
+.pr-edit-trail-item {
+  background: #0d1729;
+  border: 1px solid #22324d;
+  border-left: 3px solid #0ea5e9;
+  border-radius: 6px;
+  padding: 6px 7px;
+  margin-top: 5px;
+  font-size: 11px;
+}
+.pr-edit-trail-item.is-resolved {
+  opacity: 0.6;
+  border-left-color: #16a34a;
+}
+.pr-edit-diff-box {
+  margin-top: 4px;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 1.4;
+  background: #09101d;
+  border-radius: 4px;
+  padding: 4px 6px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.pr-diff-del { color: #fca5a5; display: block; }
+.pr-diff-add { color: #86efac; display: block; }

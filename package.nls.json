@@ -1,9 +1,10 @@
 {
-  "ext.description": "Word-style PDF redline review, live two-way Markdown review checklists for AI agents (Claude Code, Cursor, Antigravity, Codex), and dual-track streaming translation (Google, DeepL, OpenAI-compatible & local Ollama). Zero PDF lock, Remote-SSH native, EN/ZH bilingual.",
+  "ext.description": "Word-style PDF redline review, draggable Figure/Table region boxes with optional PNG snapshots, MathLive visual formula editor, half-LaTeX / half-PDF SyncTeX split mode, two-way .review.md AI checklists, and real-time streaming translation (Google, DeepL, OpenAI-compatible & local Ollama). Zero PDF lock, Remote-SSH native, EN/ZH bilingual.",
   "editor.displayName": "PDFReview (Review & Translate)",
   "cmd.setDefaultViewer": "Set as Default PDF Viewer",
   "cmd.openSettings": "Open Translation & Review Settings",
   "cmd.openReviewMarkdown": "Open Current PDF Review Markdown (.review.md)",
+  "cmd.openLatexSplit": "Open Half-LaTeX / Half-PDF Split Mode",
   "cfg.locale.desc": "UI and exported review Markdown language (supports instant EN | 中 switching in the viewer).",
   "cfg.locale.auto": "Follow VS Code display language automatically",
   "cfg.locale.en": "English",
@@ -31,6 +32,8 @@
   "cfg.review.autoSave.desc": "Automatically keep <stem>.review.md and hidden annotation metadata synced in real time after every edit.",
   "cfg.review.saveDir.desc": "Optional subfolder for review files (e.g. _review). Leave empty to reuse existing _review/_ai_review folder or save beside the PDF.",
   "cfg.review.sortByPage.desc": "Sort exported review items by PDF page number and vertical reading position.",
+  "cfg.review.captureRegionSnapshots.desc": "Automatically crop a high-DPI PNG snapshot into crops/ and embed it in .review.md when boxing a figure, table, or equation (for multimodal AI review).",
+  "cfg.review.trackLatexEdits.desc": "Automatically log direct .tex edits (MathLive write-backs and saved LaTeX file diffs) into .review.md as a work trail for AI auditing and cross-file syncing.",
   "cfg.review.customAiRules.desc": "Optional custom AI instruction block placed at the top of exported .review.md files (overrides preset rules).",
   "cfg.review.customClipboardPrompt.desc": "Optional custom clipboard prompt template (placeholders: {mdPath}, {pendingCount}, {totalCount})."
 }

@@ -2,7 +2,7 @@
   "name": "pdfreview-ai",
   "displayName": "PDFReview - Visual PDF Review & AI Translator",
   "description": "%ext.description%",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "xd11012202",
   "galleryBanner": {
     "color": "#0b1324",
@@ -56,7 +56,8 @@
     "onCustomEditor:pdfreview.viewer",
     "onCommand:pdfreview.setDefaultViewer",
     "onCommand:pdfreview.openSettings",
-    "onCommand:pdfreview.openReviewMarkdown"
+    "onCommand:pdfreview.openReviewMarkdown",
+    "onCommand:pdfreview.openLatexSplit"
   ],
   "main": "./src/extension.js",
   "scripts": {
@@ -83,6 +84,11 @@
       {
         "command": "pdfreview.openReviewMarkdown",
         "title": "%cmd.openReviewMarkdown%",
+        "category": "PDFReview"
+      },
+      {
+        "command": "pdfreview.openLatexSplit",
+        "title": "%cmd.openLatexSplit%",
         "category": "PDFReview"
       }
     ],
@@ -218,6 +224,16 @@
           "type": "boolean",
           "default": true,
           "description": "%cfg.review.sortByPage.desc%"
+        },
+        "pdfreview.review.captureRegionSnapshots": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.review.captureRegionSnapshots.desc%"
+        },
+        "pdfreview.review.trackLatexEdits": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.review.trackLatexEdits.desc%"
         },
         "pdfreview.review.customAiRules": {
           "type": "string",

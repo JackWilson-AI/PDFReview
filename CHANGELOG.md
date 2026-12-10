@@ -2,6 +2,22 @@
 
 All notable changes to **PDFReview** will be documented in this file.
 
+## [0.2.0] - 2026-12-10
+
+### Added
+- **Bubble Mode In-Place Annotation Cards (`✓` / `Edit` / `∑` / `</>` / `✕`)**:
+  - Hovering or clicking any numbered marker (`#1`, `📌 #5`, or region box `🖼️ #6`) in Bubble Mode pops up a sleek dark annotation card directly beside the highlight—no forced sidebar toggle.
+  - Supports instant resolve/reopen (`✓`), full in-place editing (text, red/blue/green/yellow kind or figure/table/equation tag), visual formula editing (`∑`), direct LaTeX jump (`</>`), and one-click deletion (`✕`).
+- **Offline MathLive Visual Formula Editor (MathType-Style WYSIWYG) + Half-LaTeX / Half-PDF Split Mode**:
+  - Bundled offline **MathLive (`0.111.4`, MIT)** with local KaTeX fonts and zero external network calls: click-to-insert MathType-style ribbon (fractions, powers, subscripts, roots, sums, integrals, partials, matrices, Greek letters) + full virtual math keyboard + two-way synced LaTeX code box.
+  - Pure Node.js zero-dependency **`.synctex.gz` parser** + smart fuzzy `.tex` text/caption fallback (100% Remote-SSH native): click **`</> LaTeX`** or press **`Ctrl + Double-Click`** anywhere on the PDF to open native VS Code **Half-LaTeX / Half-PDF** side-by-side editing and highlight the exact `.tex` line/equation/figure/table block.
+  - Auto-extracts `\begin{equation}` / `align` / `\[...\]` / inline `$...$` from `.tex` into MathLive and supports atomic, `Ctrl+Z`-undoable **direct write-back to `.tex`** (preserving `\label{...}`) plus one-click LaTeX Workshop rebuild (`⚡ Rebuild PDF`), or attaching `$$...$$` directly into `.review.md`.
+  - **Automatic LaTeX Direct-Edit Work Trail (`pdfreview.review.trackLatexEdits`, default `true`)**: both MathLive `.tex` write-backs and manual `.tex` saves in split mode are automatically coalesced into compact Before/After hunks at the bottom of `.review.md` so AI agents can **audit syntax/math/consistency**, sync response letters/clean copies, and check off `- [x]` without silently reverting author changes.
+- **Draggable & Resizable Figure / Table / Equation Region Box Annotations + Optional PNG Snapshots**:
+  - Upgraded **`▭ Box / Pin`** tool: drag a rectangle over any figure, subfigure, table, or equation (or single-click to drop a pin). Automatically detects nearby captions (`Fig. 1`, `Table I`, `Eq. (4)`) and element types (`🖼️ Figure`, `📊 Table`, `∑ Equation`, `▭ Region`).
+  - Anytime correction: drag box borders/badge to reposition or drag any of the 4 corner handles to resize; coordinates and crops re-sync automatically.
+  - Configurable **`pdfreview.review.captureRegionSnapshots`** setting (default `true`): automatically crops high-DPI PNG thumbnails into `crops/` and embeds `![...](crops/...)` in `.review.md` for multimodal AI review.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added

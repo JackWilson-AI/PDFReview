@@ -63,6 +63,22 @@ function activate(context) {
         })
     );
 
+    context.subscriptions.push(
+        vscode.commands.registerCommand("pdfreview.openLatexSplit", async () => {
+            const active = provider.activePreview;
+            if (!active) {
+                const isZh = getCurrentLocale() === "zh-CN";
+                vscode.window.showInformationMessage(
+                    isZh
+                        ? "请先打开一个 PDF 标签页，再开启 LaTeX 双栏分屏模式。"
+                        : "Open a PDF in PDFReview first to open LaTeX split mode."
+                );
+                return;
+            }
+            await active.openLatexSplitMode({ allowMainFallback: true });
+        })
+    );
+
     // Non-intrusive first-install prompt
     const promptFlag = "pdfreview.promptedDefaultPdf.v01";
     if (!context.globalState.get(promptFlag)) {

@@ -27,7 +27,7 @@
 <div align="center">
   <img src="./media/demo.gif" alt="PDFReview 功能实景演示" width="96%" />
   <br/>
-  <sub>🎬 <a href="https://github.com/JackWilson-AI/PDFReview/releases/download/v0.1.0/PDFReview_Demo_v0.1.0.mp4">观看 / 下载 1280×720 高清完整演示视频（MP4）</a></sub>
+  <sub>🎬 <a href="https://github.com/JackWilson-AI/PDFReview/releases/download/v0.2.0/PDFReview_Demo_v0.2.0.mp4">观看 / 下载 1280×720 高清完整演示视频（MP4）</a></sub>
 </div>
 
 ---
@@ -51,7 +51,11 @@
 
 - **🔴🔵🟢🟡📌 Word 式可视化 PDF 审阅（完全不锁、不污染原 PDF）**
   - **文本选区 4 档语义批注**：`🔴 删除`（免打字一键画红删除线）、`🔵 修改`、`🟢 插入`、`🟡 疑问`（免打字可添加，明确指令 AI 先解释讨论、严禁擅自改稿）；
-  - **任意坐标 `📌 贴便签`**：遇到图片、公式、大表格或版式问题，单击落点即贴编号便签，并自动采集周围图注/公式编号；
+  - **气泡模式原地操作卡片（`✓` / `改` / `∑` / `</>` / `✕`）**：气泡模式下悬停或点击任意 `#1` / 图表框选标记，原地弹出完整深色批注卡片，直接勾选已解决、原地修改内容与类型、呼出公式编辑器、跳源码或删除，无需弹开右侧栏；
+  - **可随时拖拽修正的图片 / 表格 / 公式区域框选（`▭ 框图/便签`）**：按住拖拽画框精准框选图片、子图、表格或公式（单击仍可落针），自动识别 `Fig. 1` / `Table I` / `Eq. (4)`；已画好的框支持随时拖拽移动或拉伸四角修正大小，且支持在设置里开关 **`pdfreview.review.captureRegionSnapshots`** 自动截取高清 PNG 写入 `.review.md` 供多模态 AI 直接看图修改；
+  - **内置离线 MathLive 所见即所得公式编辑器 &「左 LaTeX 代码 / 右 PDF」分屏联动**：
+    - 内置纯离线 MIT 版 **MathLive**（类 MathType 快捷符号栏 + 完整虚拟数学键盘 + 实时双向 LaTeX 代码框），零外网依赖；
+    - 纯 Node.js 零依赖 **`.synctex.gz` 解析器** + 文本/图注智能模糊兜底（Remote-SSH 原生可用）：点 **`</> LaTeX`** 或在 PDF 上 **`Ctrl + 双击`** 任意公式/段落，直接打开 VS Code 原生左右分屏精准定位 `.tex` 对应行，自动把源公式读入 MathLive 编辑并支持原子化 **`✅ 直接写回 .tex`**（保留 `\label{...}`、`Ctrl+Z` 可撤回）与一键触发重编。
   - **缩放自适应 + 跨页高亮 + 精确 DOM 上下文**：放大缩小绝不漂移，跨两页选区完整标出 `第 2–3 页`，同页重复词（如 `Table 1`、`本项目`）也能 100% 精准锚定。
 - **📝 自动实时生成 `.review.md` & 双向 `[x]` 状态同步**
   - 内置 4 套场景预设（`通用文档审阅` / `论文修改稿 & 审稿回复信` / `学位大论文` / `项目方案 / 申请书 / RFC`），也支持自定义 AI 规则与剪贴板口令；
@@ -74,11 +78,13 @@
 
 ## 界面实景预览
 
-| 划词直译 + 自定义大模型 SSE 流式精译 | Word 式红线批注 + 图表定点 📌 贴便签 |
+| 悬浮气泡直译 + 自定义大模型 SSE 流式精译 | 气泡原地管理卡片（`✓ / 改 / ∑ / </> / ✕`）+ 可拖拽图表框选裁图 |
 | :---: | :---: |
-| <img src="./media/screenshots/01-review-and-translate.png" alt="划词翻译与AI流式精译" width="100%" /> | <img src="./media/screenshots/02-ai-streaming-and-pin.png" alt="Word式批注与贴便签" width="100%" /> |
-| **实时自动生成 `.review.md` & 双向 `[x]` 同步** | **顶栏一键 `中 \| EN` 全双语秒切** |
-| <img src="./media/screenshots/03-markdown-two-way-sync.png" alt="双向Markdown同步" width="100%" /> | <img src="./media/screenshots/04-bilingual-en-mode.png" alt="英文双语界面" width="100%" /> |
+| <img src="./media/screenshots/01-review-and-translate.png" alt="划词翻译与AI流式精译" width="100%" /> | <img src="./media/screenshots/02-ai-streaming-and-pin.png" alt="气泡原地卡片与图表框选" width="100%" /> |
+| **内置离线 MathLive 可视化公式编辑器** | **无遮挡 50/50「左 LaTeX 代码 / 右 PDF」分屏与修改痕迹** |
+| <img src="./media/screenshots/03-markdown-two-way-sync.png" alt="MathLive可视化公式编辑器" width="100%" /> | <img src="./media/screenshots/05-latex-half-split.png" alt="左LaTeX右PDF分屏" width="100%" /> |
+| **一键复制完整 AI 提示词（含 PDF 批注 + LaTeX 工作痕迹审查）** | **双向 `[x]` 同步 · 本地隐私模式 · 顶栏一键 `中 \| EN` 秒切** |
+| <img src="./media/screenshots/06-ai-prompt-preview.png" alt="完整AI提示词预览" width="100%" /> | <img src="./media/screenshots/04-bilingual-en-mode.png" alt="英文双语模式与LaTeX修改痕迹" width="100%" /> |
 
 ---
 
@@ -92,7 +98,7 @@
 - **Cursor / Antigravity / Windsurf / VSCodium**：在内置 Open VSX 扩展栏搜索 **`PDFReview`**（`xd11012202.pdfreview-ai`）直接安装。
 
 ### 方式 2：离线 `.vsix` 安装
-从 [GitHub Releases](https://github.com/JackWilson-AI/PDFReview/releases) 下载 `pdfreview-ai-0.1.0.vsix`，在扩展面板右上角 `...` → **「从 VSIX 安装...」** 选中安装即可。
+从 [GitHub Releases](https://github.com/JackWilson-AI/PDFReview/releases) 下载 `pdfreview-ai-0.2.0.vsix`，在扩展面板右上角 `...` → **「从 VSIX 安装...」** 选中安装即可。
 
 ---
 
@@ -121,8 +127,9 @@
 
 - `Enter`（批注框内）：直接存为 `🔵 修改`（或 `📌 便签`）；`Shift + Enter` 换行
 - `Alt + 1 / 2 / 3 / 4`（批注框内）：分别快捷提交 `🔴 删除` / `🔵 修改` / `🟢 插入` / `🟡 疑问`
+- `Ctrl + 双击`（PDF 任意段落/公式/图表）：原生分屏直跳对应 `.tex` 源码精确行
 - `Ctrl + S`：保存 `.review.md` 并一键复制 AI 改稿口令
-- `Esc`：退出贴便签模式 / 关闭悬浮气泡
+- `Esc`：退出框选/贴便签模式 / 关闭气泡卡片与公式编辑器
 
 ---
 
@@ -147,4 +154,4 @@
 
 ## 开源协议与致谢
 
-本项目基于 **[MIT License](./LICENSE)** 开源（第三方开源声明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)），使用 [Mozilla PDF.js](https://github.com/mozilla/pdf.js)（Apache-2.0）并致谢 [vscode-pdf](https://github.com/tomoki1207/vscode-pdfviewer)（MIT）的自定义阅读器架构启发。如果 **PDFReview** 帮到了你的论文修改与技术审阅，欢迎点一颗 **⭐ Star**！
+本项目基于 **[MIT License](./LICENSE)** 开源（第三方开源声明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)），内置 [Mozilla PDF.js](https://github.com/mozilla/pdf.js)（Apache-2.0）与离线 [MathLive](https://github.com/arnog/mathlive)（MIT），并致谢 [vscode-pdf](https://github.com/tomoki1207/vscode-pdfviewer)（MIT）的自定义阅读器架构启发。如果 **PDFReview** 帮到了你的论文修改与技术审阅，欢迎点一颗 **⭐ Star**！

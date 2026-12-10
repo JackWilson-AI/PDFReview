@@ -9,12 +9,25 @@ const { resolveEffectiveTargetLang } = require("./core/textCleaner");
 const { translateText } = require("./core/translator");
 const {
     normalizeAnnotation,
+    normalizeLatexEdit,
+    mergeLatexEditRecord,
     sortAnnotationsForDocument,
     sanitizeStem,
     formatReviewMarkdown,
     applyMarkdownSyncToAnnotations,
+    applyMarkdownSyncToLatexEdits,
     buildAiClipboardPrompt
 } = require("./core/reviewStore");
+const {
+    decompressSyncTexBuffer,
+    parseSyncTex,
+    resolveSyncTexLocation,
+    resolveTexByTextAnchor,
+    extractLatexBlockAtLine,
+    buildUpdatedEquationBlock,
+    resolveSyncTexPathPosix,
+    computeCompactTexDiff
+} = require("./core/latexSync");
 
 function getUriBaseName(uri) {
     return path.posix.basename(uri.path || uri.fsPath || "document.pdf");
@@ -149,9 +162,14 @@ class PdfReviewPanel extends Disposable {
         this._retryCount = 0;
         this._activeTranslateAbort = null;
         this._currentAnnotations = [];
+        this._currentLatexEdits = [];
+        this._texBaselines = new Map();
+        this._lastSelfTexWriteAt = 0;
         this._lastWrittenMd = "";
         this._lastSelfMdWriteAt = 0;
         this._mdWatcher = null;
+        this._synctexCache = { mtime: -1, uriStr: "", parsed: null };
+        this._texHighlightDeco = null;
 
         const initialCfg = this._readConfig();
         const savedUiLocale = context && context.globalState ? context.globalState.get("pdfreview.uiLocaleOverride") : null;
@@ -159,9 +177,13 @@ class PdfReviewPanel extends Disposable {
         this._activePreset = initialCfg.review.preset;
 
         const resourceRoot = vscode.Uri.joinPath(resource, "..");
+        const parentRoot = vscode.Uri.joinPath(resourceRoot, "..");
+        const wfRoots = (vscode.workspace && Array.isArray(vscode.workspace.workspaceFolders))
+            ? vscode.workspace.workspaceFolders.map((wf) => wf.uri)
+            : [];
         webviewEditor.webview.options = {
             enableScripts: true,
-            localResourceRoots: [resourceRoot, extensionRoot]
+            localResourceRoots: [resourceRoot, parentRoot, extensionRoot, ...wfRoots]
         };
 
         this._register(webviewEditor.webview.onDidReceiveMessage(async (message) => {
@@ -183,6 +205,10 @@ class PdfReviewPanel extends Disposable {
             if (this._mdWatcher) {
                 try { this._mdWatcher.dispose(); } catch (_) {}
                 this._mdWatcher = null;
+            }
+            if (this._texHighlightDeco) {
+                try { this._texHighlightDeco.dispose(); } catch (_) {}
+                this._texHighlightDeco = null;
             }
         }));
 
@@ -215,6 +241,17 @@ class PdfReviewPanel extends Disposable {
         }));
         this._register(pdfWatcher.onDidDelete(() => {
             this.webviewEditor.dispose();
+        }));
+
+        // Seed baselines for already-open project .tex files and track future saves
+        for (const openDoc of vscode.workspace.textDocuments) {
+            this._seedTexBaseline(openDoc);
+        }
+        this._register(vscode.workspace.onDidOpenTextDocument((doc) => {
+            this._seedTexBaseline(doc);
+        }));
+        this._register(vscode.workspace.onDidSaveTextDocument((doc) => {
+            this._handleTexDocumentSaved(doc);
         }));
 
         this._setupMarkdownWatcher();
@@ -250,6 +287,8 @@ class PdfReviewPanel extends Disposable {
                 autoSave: cfg.get("review.autoSave") !== false,
                 saveDir: cfg.get("review.saveDir") || "",
                 sortByPage: cfg.get("review.sortByPage") !== false,
+                captureRegionSnapshots: cfg.get("review.captureRegionSnapshots") !== false,
+                trackLatexEdits: cfg.get("review.trackLatexEdits") !== false,
                 customAiRules: cfg.get("review.customAiRules") || "",
                 customClipboardPrompt: cfg.get("review.customClipboardPrompt") || ""
             }
@@ -270,6 +309,8 @@ class PdfReviewPanel extends Disposable {
             openaiModel: (cfg.translation.openai.model || "").trim(),
             deeplConfigured: deeplReady,
             autoSave: cfg.review.autoSave,
+            captureRegionSnapshots: cfg.review.captureRegionSnapshots,
+            trackLatexEdits: cfg.review.trackLatexEdits,
             preset: this._activePreset || cfg.review.preset,
             presets: listPresets(locale)
         };
@@ -310,27 +351,37 @@ class PdfReviewPanel extends Disposable {
             if (!(await fileExistsUri(uris.mdUri))) return;
             const mdText = await readTextUri(uris.mdUri);
             if (mdText === this._lastWrittenMd) return;
-            if (!Array.isArray(this._currentAnnotations) || this._currentAnnotations.length === 0) return;
+            const hasAnnos = Array.isArray(this._currentAnnotations) && this._currentAnnotations.length > 0;
+            const hasEdits = Array.isArray(this._currentLatexEdits) && this._currentLatexEdits.length > 0;
+            if (!hasAnnos && !hasEdits) return;
 
-            const { items, changed } = applyMarkdownSyncToAnnotations(this._currentAnnotations, mdText);
-            if (!changed) return;
+            const annoSync = hasAnnos
+                ? applyMarkdownSyncToAnnotations(this._currentAnnotations, mdText)
+                : { items: this._currentAnnotations, changed: false };
+            const editSync = hasEdits
+                ? applyMarkdownSyncToLatexEdits(this._currentLatexEdits, mdText)
+                : { latexEdits: this._currentLatexEdits, changed: false };
+            if (!annoSync.changed && !editSync.changed) return;
 
-            this._currentAnnotations = items;
+            this._currentAnnotations = annoSync.items;
+            this._currentLatexEdits = editSync.latexEdits;
             const payload = {
-                schemaVersion: 1,
+                schemaVersion: 2,
                 pdfName: getUriBaseName(this.resource),
                 pdfPath: toDisplayPathUri(this.resource),
                 preset: this._activePreset,
                 locale: this._activeLocale,
                 updatedAt: new Date().toISOString(),
-                items
+                items: this._currentAnnotations,
+                latexEdits: this._currentLatexEdits
             };
             await writeTextUri(uris.jsonUri, JSON.stringify(payload, null, 2));
 
             if (this._previewState !== "Disposed") {
                 this.webviewEditor.webview.postMessage({
                     type: "sync-annotations",
-                    items
+                    items: this._attachSnapshotPreviewUris(this._currentAnnotations, uris.dirUri),
+                    latexEdits: this._currentLatexEdits
                 });
             }
         } catch (_) {}
@@ -340,27 +391,53 @@ class PdfReviewPanel extends Disposable {
         const uris = await this._resolveUris();
         const pdfName = getUriBaseName(this.resource).toLowerCase();
         if (!(await fileExistsUri(uris.jsonUri))) {
-            return { items: [], uris, loaded: false, preset: null };
+            return { items: [], latexEdits: [], uris, loaded: false, preset: null };
         }
         const saved = JSON.parse(await readTextUri(uris.jsonUri));
         if (!saved || !Array.isArray(saved.items)) {
-            return { items: [], uris, loaded: false, preset: null };
+            return { items: [], latexEdits: [], uris, loaded: false, preset: null };
         }
         const savedName = (saved.pdfName || (saved.pdfPath ? path.posix.basename(String(saved.pdfPath).replace(/\\/g, "/")) : "")).toLowerCase();
         if (savedName && savedName !== pdfName) {
-            return { items: [], uris, loaded: false, preset: null };
+            return { items: [], latexEdits: [], uris, loaded: false, preset: null };
         }
 
         let items = saved.items.map((it, idx) => normalizeAnnotation(it, idx));
+        let latexEdits = Array.isArray(saved.latexEdits)
+            ? saved.latexEdits.map((ed, idx) => normalizeLatexEdit(ed, idx))
+            : [];
         if (await fileExistsUri(uris.mdUri)) {
             try {
                 const mdText = await readTextUri(uris.mdUri);
-                const synced = applyMarkdownSyncToAnnotations(items, mdText);
-                items = synced.items;
+                items = applyMarkdownSyncToAnnotations(items, mdText).items;
+                latexEdits = applyMarkdownSyncToLatexEdits(latexEdits, mdText).latexEdits;
             } catch (_) {}
         }
 
-        return { items, uris, loaded: true, preset: saved.preset || null };
+        return { items, latexEdits, uris, loaded: true, preset: saved.preset || null };
+    }
+
+    _attachSnapshotPreviewUris(items, dirUri) {
+        const webview = this.webviewEditor.webview;
+        return (Array.isArray(items) ? items : []).map((it) => {
+            if (!it || !it.snapshotPath) return it;
+            try {
+                const parts = String(it.snapshotPath).replace(/\\/g, "/").split("/").filter(Boolean);
+                const snapUri = vscode.Uri.joinPath(dirUri, ...parts);
+                return Object.assign({}, it, { snapshotPreviewUri: webview.asWebviewUri(snapUri).toString() });
+            } catch (_) {
+                return it;
+            }
+        });
+    }
+
+    _stripTransientFields(items) {
+        return (Array.isArray(items) ? items : []).map((it) => {
+            if (!it || typeof it !== "object") return it;
+            const copy = Object.assign({}, it);
+            delete copy.snapshotPreviewUri;
+            return copy;
+        });
     }
 
     async _saveAnnotationsInternal(rawItems, opts = {}) {
@@ -375,18 +452,23 @@ class PdfReviewPanel extends Disposable {
         }
 
         const sortByPage = cfg.review.sortByPage;
-        const normalized = (Array.isArray(rawItems) ? rawItems : []).map((it, idx) => normalizeAnnotation(it, idx));
+        const cleanRaw = this._stripTransientFields(rawItems);
+        const normalized = cleanRaw.map((it, idx) => normalizeAnnotation(it, idx));
         const items = sortByPage ? sortAnnotationsForDocument(normalized) : normalized;
+        const latexEdits = Array.isArray(opts.latexEdits)
+            ? opts.latexEdits.map((ed, idx) => normalizeLatexEdit(ed, idx))
+            : this._currentLatexEdits;
         const displayPdf = toDisplayPathUri(this.resource);
 
         const payload = {
-            schemaVersion: 1,
+            schemaVersion: 2,
             pdfName: getUriBaseName(this.resource),
             pdfPath: displayPdf,
             preset,
             locale,
             updatedAt: new Date().toISOString(),
-            items
+            items,
+            latexEdits
         };
         await writeTextUri(uris.jsonUri, JSON.stringify(payload, null, 2));
 
@@ -394,14 +476,361 @@ class PdfReviewPanel extends Disposable {
             preset,
             locale,
             sortByPage,
+            latexEdits,
             customAiRules: cfg.review.customAiRules
         });
         await writeTextUri(uris.mdUri, mdContent);
 
         this._currentAnnotations = items;
+        this._currentLatexEdits = latexEdits;
         this._lastWrittenMd = mdContent;
         this._lastSelfMdWriteAt = Date.now();
-        return { uris, items, mdContent };
+        return { uris, items, latexEdits, itemsForWebview: this._attachSnapshotPreviewUris(items, uris.dirUri), mdContent };
+    }
+
+    _isProjectTexUri(uri) {
+        if (!uri || !uri.path || !uri.path.toLowerCase().endsWith(".tex")) return false;
+        if (uri.scheme !== this.resource.scheme || uri.authority !== this.resource.authority) return false;
+        const pdfDirUri = vscode.Uri.joinPath(this.resource, "..");
+        const pdfDirPath = pdfDirUri.path.replace(/\/+$/, "").toLowerCase();
+        const dirBase = path.posix.basename(pdfDirPath);
+        const rootDirPath = ["build", "out", "output", "aux", "dist", "pdf"].includes(dirBase)
+            ? vscode.Uri.joinPath(pdfDirUri, "..").path.replace(/\/+$/, "").toLowerCase()
+            : pdfDirPath;
+        const targetPath = uri.path.toLowerCase();
+        return targetPath.startsWith(rootDirPath + "/");
+    }
+
+    _seedTexBaseline(doc) {
+        try {
+            if (!doc || !doc.uri || !this._isProjectTexUri(doc.uri)) return;
+            const key = doc.uri.toString();
+            if (!this._texBaselines.has(key) && !doc.isDirty) {
+                this._texBaselines.set(key, doc.getText());
+            }
+        } catch (_) {}
+    }
+
+    async _handleTexDocumentSaved(doc) {
+        if (this._previewState === "Disposed") return;
+        try {
+            const cfg = this._readConfig();
+            if (!cfg.review.trackLatexEdits) return;
+            if (!doc || !doc.uri || !this._isProjectTexUri(doc.uri)) return;
+            if (Date.now() - this._lastSelfTexWriteAt < 900) return;
+
+            const key = doc.uri.toString();
+            const currentText = doc.getText();
+            if (!this._texBaselines.has(key)) {
+                this._texBaselines.set(key, currentText);
+                return;
+            }
+            const baseline = this._texBaselines.get(key);
+            const displayFile = toDisplayPathUri(doc.uri);
+            const hunks = computeCompactTexDiff(baseline, currentText);
+
+            const prevManualForFile = this._currentLatexEdits.filter((e) => e.file === displayFile && e.origin === "manual");
+            const keptOthers = this._currentLatexEdits.filter((e) => !(e.file === displayFile && e.origin === "manual"));
+
+            const nextManual = hunks.map((h, i) => {
+                const reused = prevManualForFile.find((p) => p.before === h.before && p.after === h.after);
+                return normalizeLatexEdit({
+                    id: reused ? reused.id : `le_m_${Date.now()}_${i}`,
+                    file: displayFile,
+                    startLine: h.startLine,
+                    endLine: h.endLine,
+                    origin: "manual",
+                    label: "",
+                    before: h.before,
+                    after: h.after,
+                    resolved: reused ? reused.resolved : false,
+                    aiReply: reused ? reused.aiReply : ""
+                }, i);
+            });
+
+            const nextEdits = [...keptOthers, ...nextManual];
+            if (JSON.stringify(nextEdits) === JSON.stringify(this._currentLatexEdits)) return;
+
+            const saved = await this._saveAnnotationsInternal(this._currentAnnotations, { latexEdits: nextEdits });
+            if (this._previewState !== "Disposed") {
+                this.webviewEditor.webview.postMessage({
+                    type: "latex-edits-updated",
+                    latexEdits: saved.latexEdits,
+                    changedFile: displayFile,
+                    addedCount: nextManual.length
+                });
+            }
+        } catch (_) {}
+    }
+
+    async _loadSyncTexCached() {
+        const pdfDirUri = vscode.Uri.joinPath(this.resource, "..");
+        const stem = sanitizeStem(getUriBaseName(this.resource));
+        const candidates = [
+            vscode.Uri.joinPath(pdfDirUri, `${stem}.synctex.gz`),
+            vscode.Uri.joinPath(pdfDirUri, `${stem}.synctex`)
+        ];
+        for (const uri of candidates) {
+            try {
+                const st = await vscode.workspace.fs.stat(uri);
+                if (!st || !(st.type & vscode.FileType.File)) continue;
+                const uriStr = uri.toString();
+                if (this._synctexCache.uriStr === uriStr && this._synctexCache.mtime === st.mtime && this._synctexCache.parsed) {
+                    return this._synctexCache.parsed;
+                }
+                const bytes = await vscode.workspace.fs.readFile(uri);
+                const text = decompressSyncTexBuffer(Buffer.from(bytes));
+                const parsed = parseSyncTex(text);
+                this._synctexCache = { mtime: st.mtime, uriStr, parsed };
+                return parsed;
+            } catch (_) {}
+        }
+        return null;
+    }
+
+    async _resolveSyncTexInputUri(rawInputPath) {
+        const pdfDirUri = vscode.Uri.joinPath(this.resource, "..");
+        const pdfDirPosix = pdfDirUri.path || "/";
+        const resolvedPosix = resolveSyncTexPathPosix(pdfDirPosix, rawInputPath);
+        const candidates = [];
+
+        if (this.resource.scheme === "file") {
+            if (/^[A-Za-z]:\//.test(resolvedPosix)) {
+                candidates.push(vscode.Uri.file(resolvedPosix));
+            } else if (resolvedPosix.startsWith("/") && process.platform === "win32" && /^\/[A-Za-z]:\//.test(resolvedPosix)) {
+                candidates.push(vscode.Uri.file(resolvedPosix.slice(1)));
+            } else {
+                candidates.push(vscode.Uri.file(resolvedPosix));
+            }
+        } else {
+            const normPosix = resolvedPosix.startsWith("/") ? resolvedPosix : ("/" + resolvedPosix);
+            candidates.push(this.resource.with({ path: normPosix }));
+        }
+
+        // Also try basename relative to pdfDir and parent dir (common for build/main.pdf)
+        const baseName = path.posix.basename(String(rawInputPath || "").replace(/\\/g, "/"));
+        if (baseName) {
+            candidates.push(vscode.Uri.joinPath(pdfDirUri, baseName));
+            candidates.push(vscode.Uri.joinPath(pdfDirUri, "..", baseName));
+        }
+
+        for (const c of candidates) {
+            if (await fileExistsUri(c)) return c;
+        }
+        return null;
+    }
+
+    async _collectCandidateTexFiles() {
+        const pdfDirUri = vscode.Uri.joinPath(this.resource, "..");
+        const parentDirUri = vscode.Uri.joinPath(pdfDirUri, "..");
+        const dirName = path.posix.basename(pdfDirUri.path || "").toLowerCase();
+        const searchDirs = [pdfDirUri];
+        if (["build", "out", "output", "aux", "dist", "pdf"].includes(dirName)) {
+            searchDirs.push(parentDirUri);
+        }
+
+        const subHints = ["sections", "section", "chapters", "chapter", "tex", "src", "content", "contents", "manuscript"];
+        for (const sub of subHints) {
+            searchDirs.push(vscode.Uri.joinPath(pdfDirUri, sub));
+            if (searchDirs.includes(parentDirUri)) {
+                searchDirs.push(vscode.Uri.joinPath(parentDirUri, sub));
+            }
+        }
+
+        const seen = new Set();
+        const result = [];
+        for (const d of searchDirs) {
+            if (result.length >= 40) break;
+            let entries;
+            try {
+                entries = await vscode.workspace.fs.readDirectory(d);
+            } catch (_) {
+                continue;
+            }
+            for (const [name, type] of entries) {
+                if (result.length >= 40) break;
+                if (!(type & vscode.FileType.File)) continue;
+                if (!name.toLowerCase().endsWith(".tex")) continue;
+                const fileUri = vscode.Uri.joinPath(d, name);
+                const key = fileUri.toString();
+                if (seen.has(key)) continue;
+                seen.add(key);
+                try {
+                    const st = await vscode.workspace.fs.stat(fileUri);
+                    if (st.size > 512 * 1024) continue;
+                    const content = await readTextUri(fileUri);
+                    result.push({ path: key, uri: fileUri, content });
+                } catch (_) {}
+            }
+        }
+        return result;
+    }
+
+    async _findMainTexUri() {
+        const pdfDirUri = vscode.Uri.joinPath(this.resource, "..");
+        const stem = sanitizeStem(getUriBaseName(this.resource));
+        const direct = [
+            vscode.Uri.joinPath(pdfDirUri, `${stem}.tex`),
+            vscode.Uri.joinPath(pdfDirUri, "..", `${stem}.tex`),
+            vscode.Uri.joinPath(pdfDirUri, "main.tex"),
+            vscode.Uri.joinPath(pdfDirUri, "..", "main.tex")
+        ];
+        for (const u of direct) {
+            if (await fileExistsUri(u)) return u;
+        }
+        const texFiles = await this._collectCandidateTexFiles();
+        const withDocClass = texFiles.find((f) => /\\documentclass\b/.test(f.content));
+        if (withDocClass) return withDocClass.uri;
+        return texFiles.length > 0 ? texFiles[0].uri : null;
+    }
+
+    async _resolveLatexTarget(query = {}) {
+        // 1. Try exact SyncTeX resolution first
+        if (query.page && query.xPct !== undefined && query.yPct !== undefined) {
+            const parsed = await this._loadSyncTexCached();
+            if (parsed) {
+                const hit = resolveSyncTexLocation(
+                    parsed,
+                    query.page,
+                    query.xPct,
+                    query.yPct,
+                    query.pageWidthPt,
+                    query.pageHeightPt
+                );
+                if (hit && hit.file) {
+                    const resolvedUri = await this._resolveSyncTexInputUri(hit.file);
+                    if (resolvedUri) {
+                        const content = await readTextUri(resolvedUri);
+                        const block = extractLatexBlockAtLine(content, hit.line);
+                        return {
+                            uri: resolvedUri,
+                            displayFile: toDisplayPathUri(resolvedUri),
+                            line: hit.line,
+                            method: "synctex",
+                            block
+                        };
+                    }
+                }
+            }
+        }
+
+        // 2. Fallback to fuzzy text/element anchor search across nearby .tex files
+        const texFiles = await this._collectCandidateTexFiles();
+        if (texFiles.length > 0 && (query.selectedText || query.contextBefore || query.regionLabel || query.elementType)) {
+            const hit = resolveTexByTextAnchor(texFiles, query);
+            if (hit && hit.file) {
+                const fileObj = texFiles.find((f) => f.path === hit.file);
+                if (fileObj) {
+                    const block = extractLatexBlockAtLine(fileObj.content, hit.line);
+                    return {
+                        uri: fileObj.uri,
+                        displayFile: toDisplayPathUri(fileObj.uri),
+                        line: hit.line,
+                        method: "text-anchor",
+                        block
+                    };
+                }
+            }
+        }
+
+        // 3. Fallback to main .tex file if user clicked top-bar LaTeX split button without specific selection
+        if (query.allowMainFallback) {
+            const mainUri = await this._findMainTexUri();
+            if (mainUri) {
+                const content = await readTextUri(mainUri);
+                const block = extractLatexBlockAtLine(content, 1);
+                return {
+                    uri: mainUri,
+                    displayFile: toDisplayPathUri(mainUri),
+                    line: 1,
+                    method: "main-tex",
+                    block
+                };
+            }
+        }
+
+        return null;
+    }
+
+    async _openTexSideBySide(texUri, startLine = 1, endLine = startLine, opts = {}) {
+        const doc = await vscode.workspace.openTextDocument(texUri);
+        this._seedTexBaseline(doc);
+        const pdfCol = this.webviewEditor.viewColumn || vscode.ViewColumn.One;
+
+        // Reuse any open .tex editor column different from PDFReview's column
+        let targetCol = pdfCol === vscode.ViewColumn.One ? vscode.ViewColumn.Beside : vscode.ViewColumn.One;
+        for (const ed of vscode.window.visibleTextEditors) {
+            if (ed && ed.document && ed.document.uri.path.toLowerCase().endsWith(".tex") && ed.viewColumn && ed.viewColumn !== pdfCol) {
+                targetCol = ed.viewColumn;
+                break;
+            }
+        }
+
+        const safeStart = Math.max(0, Math.min(doc.lineCount - 1, (Number(startLine) || 1) - 1));
+        const safeEnd = Math.max(safeStart, Math.min(doc.lineCount - 1, (Number(endLine) || startLine || 1) - 1));
+        const endChar = doc.lineAt(safeEnd).text.length;
+        const range = new vscode.Range(safeStart, 0, safeEnd, endChar);
+
+        const editor = await vscode.window.showTextDocument(doc, {
+            viewColumn: targetCol,
+            preserveFocus: Boolean(opts.preserveFocus),
+            selection: range
+        });
+        editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+
+        // Brief visual flash highlight on the matched LaTeX block
+        try {
+            if (this._texHighlightDeco) this._texHighlightDeco.dispose();
+            this._texHighlightDeco = vscode.window.createTextEditorDecorationType({
+                backgroundColor: "rgba(59, 130, 246, 0.24)",
+                isWholeLine: true,
+                border: "1px solid rgba(96, 165, 250, 0.65)"
+            });
+            editor.setDecorations(this._texHighlightDeco, [range]);
+            setTimeout(() => {
+                if (this._texHighlightDeco) {
+                    try { this._texHighlightDeco.dispose(); } catch (_) {}
+                    this._texHighlightDeco = null;
+                }
+            }, 2200);
+        } catch (_) {}
+
+        return editor;
+    }
+
+    async openLatexSplitMode(query = {}) {
+        const target = await this._resolveLatexTarget(Object.assign({ allowMainFallback: true }, query));
+        const isZh = (this._activeLocale || "en") === "zh-CN";
+        if (!target) {
+            if (this._previewState !== "Disposed") {
+                this.webviewEditor.webview.postMessage({
+                    type: "latex-source-result",
+                    ok: false,
+                    message: isZh
+                        ? "未在 PDF 附近目录找到关联的 .tex 或 .synctex.gz 源文件"
+                        : "No linked .tex or .synctex.gz source found near this PDF."
+                });
+            }
+            return false;
+        }
+        const sLine = target.block ? target.block.startLine : target.line;
+        const eLine = target.block ? target.block.endLine : target.line;
+        await this._openTexSideBySide(target.uri, sLine, eLine, { preserveFocus: false });
+        if (this._previewState !== "Disposed") {
+            this.webviewEditor.webview.postMessage({
+                type: "latex-source-result",
+                ok: true,
+                annotationId: query.annotationId || "",
+                displayFile: target.displayFile,
+                line: target.line,
+                startLine: sLine,
+                endLine: eLine,
+                kind: target.block ? target.block.kind : "paragraph",
+                assetPath: target.block ? (target.block.assetPath || "") : "",
+                method: target.method
+            });
+        }
+        return true;
     }
 
     async openReviewMarkdownDocument() {
@@ -469,11 +898,249 @@ class PdfReviewPanel extends Disposable {
                                 pendingCount: saved.items.filter((x) => !x.resolved).length,
                                 mdPath: toDisplayPathUri(saved.uris.mdUri),
                                 copiedPrompt: false,
-                                items: saved.items
+                                items: saved.itemsForWebview
                             });
                         } catch (_) {}
                     }
                 }
+                break;
+            }
+            case "save-region-snapshot": {
+                try {
+                    const cfg = this._readConfig();
+                    if (!cfg.review.captureRegionSnapshots) return;
+                    const dataUrl = String(message.dataUrl || "");
+                    const b64Idx = dataUrl.indexOf("base64,");
+                    if (b64Idx < 0) return;
+                    const buf = Buffer.from(dataUrl.slice(b64Idx + 7), "base64");
+                    if (buf.length < 64) return;
+                    const uris = await this._resolveUris();
+                    const cropsDir = vscode.Uri.joinPath(uris.dirUri, "crops");
+                    if (!(await isDirectoryUri(cropsDir))) {
+                        await vscode.workspace.fs.createDirectory(cropsDir);
+                    }
+                    const safeBase = sanitizeStem(getUriBaseName(this.resource));
+                    const safeId = String(message.id || Date.now()).replace(/[^A-Za-z0-9_-]/g, "");
+                    const fileName = `${safeBase}_${safeId}.png`;
+                    const cropUri = vscode.Uri.joinPath(cropsDir, fileName);
+                    await vscode.workspace.fs.writeFile(cropUri, buf);
+                    if (this._previewState !== "Disposed") {
+                        this.webviewEditor.webview.postMessage({
+                            type: "region-snapshot-saved",
+                            id: message.id,
+                            snapshotPath: `crops/${fileName}`,
+                            previewUri: this.webviewEditor.webview.asWebviewUri(cropUri).toString()
+                        });
+                    }
+                } catch (_) {}
+                break;
+            }
+            case "delete-region-snapshot": {
+                try {
+                    const rel = String(message.snapshotPath || "").replace(/\\/g, "/");
+                    if (!rel || !rel.startsWith("crops/")) return;
+                    const uris = await this._resolveUris();
+                    const snapUri = vscode.Uri.joinPath(uris.dirUri, ...rel.split("/").filter(Boolean));
+                    await vscode.workspace.fs.delete(snapUri, { useTrash: false });
+                } catch (_) {}
+                break;
+            }
+            case "open-latex-source": {
+                try {
+                    await this.openLatexSplitMode(message);
+                } catch (err) {
+                    vscode.window.showErrorMessage("PDFReview LaTeX: " + (err && err.message ? err.message : String(err)));
+                }
+                break;
+            }
+            case "resolve-formula-source": {
+                try {
+                    const target = await this._resolveLatexTarget(Object.assign({ allowMainFallback: false }, message));
+                    if (this._previewState !== "Disposed") {
+                        if (target && target.block) {
+                            this.webviewEditor.webview.postMessage({
+                                type: "formula-source-resolved",
+                                reqId: message.reqId,
+                                found: true,
+                                fileUriStr: target.uri.toString(),
+                                displayFile: target.displayFile,
+                                line: target.line,
+                                method: target.method,
+                                block: target.block
+                            });
+                        } else {
+                            this.webviewEditor.webview.postMessage({
+                                type: "formula-source-resolved",
+                                reqId: message.reqId,
+                                found: false
+                            });
+                        }
+                    }
+                } catch (_) {
+                    if (this._previewState !== "Disposed") {
+                        this.webviewEditor.webview.postMessage({
+                            type: "formula-source-resolved",
+                            reqId: message.reqId,
+                            found: false
+                        });
+                    }
+                }
+                break;
+            }
+            case "apply-formula-to-tex": {
+                const isZh = (this._activeLocale || "en") === "zh-CN";
+                try {
+                    const cfg = this._readConfig();
+                    const fileUri = vscode.Uri.parse(String(message.fileUriStr || ""));
+                    const block = message.block;
+                    const newLatex = String(message.newLatex || "").trim();
+                    const beforeLatex = String((block && (block.innerLatex || block.rawBlock)) || "").trim();
+                    const updatedSnippet = buildUpdatedEquationBlock(block, newLatex);
+                    if (!updatedSnippet) {
+                        throw new Error(isZh ? "公式内容为空或无法识别源公式块" : "Empty formula or unsupported equation block.");
+                    }
+                    const doc = await vscode.workspace.openTextDocument(fileUri);
+                    this._seedTexBaseline(doc);
+                    const sIdx = Math.max(0, Math.min(doc.lineCount - 1, (Number(block.startLine) || 1) - 1));
+                    const eIdx = Math.max(sIdx, Math.min(doc.lineCount - 1, (Number(block.endLine) || block.startLine || 1) - 1));
+                    const endChar = doc.lineAt(eIdx).text.length;
+                    const replaceRange = new vscode.Range(sIdx, 0, eIdx, endChar);
+
+                    this._lastSelfTexWriteAt = Date.now();
+                    const edit = new vscode.WorkspaceEdit();
+                    edit.replace(fileUri, replaceRange, updatedSnippet);
+                    const applied = await vscode.workspace.applyEdit(edit);
+                    if (!applied) {
+                        throw new Error(isZh ? "写入 .tex 文件失败" : "Failed to apply WorkspaceEdit to .tex file.");
+                    }
+                    await doc.save();
+                    // Advance baseline after MathLive self-write so later manual edits on other lines don't duplicate it
+                    this._texBaselines.set(fileUri.toString(), doc.getText());
+
+                    const displayFile = toDisplayPathUri(fileUri);
+                    const newEndLine = sIdx + updatedSnippet.split(/\r?\n/).length;
+                    await this._openTexSideBySide(fileUri, sIdx + 1, newEndLine, { preserveFocus: true });
+
+                    let loggedToMd = false;
+                    let latestEdits = this._currentLatexEdits;
+                    if (cfg.review.trackLatexEdits && beforeLatex !== newLatex) {
+                        const merged = mergeLatexEditRecord(this._currentLatexEdits, {
+                            id: `le_ml_${Date.now()}`,
+                            file: displayFile,
+                            startLine: sIdx + 1,
+                            endLine: newEndLine,
+                            origin: "mathlive",
+                            label: (block && block.label) || "",
+                            before: beforeLatex,
+                            after: newLatex,
+                            resolved: false
+                        });
+                        const saved = await this._saveAnnotationsInternal(this._currentAnnotations, { latexEdits: merged });
+                        latestEdits = saved.latexEdits;
+                        loggedToMd = true;
+                    }
+
+                    if (this._previewState !== "Disposed") {
+                        this.webviewEditor.webview.postMessage({
+                            type: "formula-applied-to-tex",
+                            ok: true,
+                            loggedToMd,
+                            latexEdits: latestEdits,
+                            displayFile,
+                            startLine: sIdx + 1,
+                            endLine: newEndLine,
+                            newBlock: Object.assign({}, block, {
+                                startLine: sIdx + 1,
+                                endLine: newEndLine,
+                                rawBlock: updatedSnippet,
+                                innerLatex: newLatex,
+                                inlineFullMatch: block.envName === "inline" ? `$${newLatex}$` : undefined
+                            })
+                        });
+                    }
+                } catch (err) {
+                    if (this._previewState !== "Disposed") {
+                        this.webviewEditor.webview.postMessage({
+                            type: "formula-applied-to-tex",
+                            ok: false,
+                            errorMsg: err && err.message ? err.message : String(err)
+                        });
+                    }
+                }
+                break;
+            }
+            case "toggle-latex-edit-resolved": {
+                try {
+                    const nextEdits = this._currentLatexEdits.map((ed) => (
+                        ed.id === message.id ? Object.assign({}, ed, { resolved: !ed.resolved }) : ed
+                    ));
+                    const saved = await this._saveAnnotationsInternal(this._currentAnnotations, { latexEdits: nextEdits });
+                    if (this._previewState !== "Disposed") {
+                        this.webviewEditor.webview.postMessage({ type: "latex-edits-updated", latexEdits: saved.latexEdits });
+                    }
+                } catch (_) {}
+                break;
+            }
+            case "delete-latex-edit": {
+                try {
+                    const nextEdits = this._currentLatexEdits.filter((ed) => ed.id !== message.id);
+                    const saved = await this._saveAnnotationsInternal(this._currentAnnotations, { latexEdits: nextEdits });
+                    if (this._previewState !== "Disposed") {
+                        this.webviewEditor.webview.postMessage({ type: "latex-edits-updated", latexEdits: saved.latexEdits });
+                    }
+                } catch (_) {}
+                break;
+            }
+            case "clear-latex-edits": {
+                try {
+                    // Reset baselines to currently open saved text so cleared edits don't reappear on next save
+                    for (const openDoc of vscode.workspace.textDocuments) {
+                        if (this._isProjectTexUri(openDoc.uri) && !openDoc.isDirty) {
+                            this._texBaselines.set(openDoc.uri.toString(), openDoc.getText());
+                        }
+                    }
+                    const saved = await this._saveAnnotationsInternal(this._currentAnnotations, { latexEdits: [] });
+                    if (this._previewState !== "Disposed") {
+                        this.webviewEditor.webview.postMessage({ type: "latex-edits-updated", latexEdits: saved.latexEdits });
+                    }
+                } catch (_) {}
+                break;
+            }
+            case "jump-latex-edit": {
+                try {
+                    const targetFile = String(message.file || "");
+                    if (!targetFile) break;
+                    const texFiles = await this._collectCandidateTexFiles();
+                    const hit = texFiles.find((f) => toDisplayPathUri(f.uri) === targetFile || f.uri.path.endsWith("/" + targetFile));
+                    if (hit) {
+                        await this._openTexSideBySide(hit.uri, message.startLine || 1, message.endLine || message.startLine || 1, { preserveFocus: false });
+                    }
+                } catch (_) {}
+                break;
+            }
+            case "trigger-latex-build": {
+                const isZh = (this._activeLocale || "en") === "zh-CN";
+                try {
+                    const cmds = await vscode.commands.getCommands(true);
+                    if (cmds.includes("latex-workshop.build")) {
+                        await vscode.commands.executeCommand("latex-workshop.build");
+                        if (this._previewState !== "Disposed") {
+                            this.webviewEditor.webview.postMessage({
+                                type: "latex-build-status",
+                                ok: true,
+                                message: isZh ? "⚡ 已触发 LaTeX Workshop 重编，完成后 PDF 将自动热刷新" : "⚡ Triggered LaTeX Workshop build; PDF will hot-reload automatically."
+                            });
+                        }
+                    } else {
+                        if (this._previewState !== "Disposed") {
+                            this.webviewEditor.webview.postMessage({
+                                type: "latex-build-status",
+                                ok: false,
+                                message: isZh ? "未检测到 LaTeX Workshop，请在左侧 .tex 手动编译，完成后 PDF 自动热刷新" : "LaTeX Workshop not detected. Build your .tex manually; PDF will hot-reload."
+                            });
+                        }
+                    }
+                } catch (_) {}
                 break;
             }
             case "webview-ready": {
@@ -484,10 +1151,12 @@ class PdfReviewPanel extends Disposable {
                         this._activePreset = loaded.preset;
                     }
                     this._currentAnnotations = loaded.items;
+                    this._currentLatexEdits = loaded.latexEdits || [];
                     if (this._previewState !== "Disposed") {
                         this.webviewEditor.webview.postMessage({
                             type: "init-annotations",
-                            items: loaded.items,
+                            items: this._attachSnapshotPreviewUris(loaded.items, loaded.uris.dirUri),
+                            latexEdits: this._currentLatexEdits,
                             mdPath: toDisplayPathUri(loaded.uris.mdUri),
                             runtimeConfig: this._buildWebviewRuntimeConfig(cfg)
                         });
@@ -507,12 +1176,14 @@ class PdfReviewPanel extends Disposable {
                     const saved = await this._saveAnnotationsInternal(rawItems, { preset, locale });
                     const displayPath = toDisplayPathUri(saved.uris.mdUri);
                     const pendingCount = saved.items.filter((x) => !x.resolved).length;
+                    const pendingEdits = saved.latexEdits.filter((x) => !x.resolved).length;
 
                     let didCopyPrompt = false;
-                    if (copyPrompt && saved.items.length > 0) {
+                    if (copyPrompt && (saved.items.length > 0 || saved.latexEdits.length > 0)) {
                         const aiPrompt = buildAiClipboardPrompt(displayPath, saved.items, {
                             preset,
                             locale,
+                            latexEdits: saved.latexEdits,
                             customClipboardPrompt: cfg.review.customClipboardPrompt
                         });
                         await vscode.env.clipboard.writeText(aiPrompt);
@@ -525,19 +1196,22 @@ class PdfReviewPanel extends Disposable {
                             saveSeq: message.saveSeq,
                             silent,
                             count: saved.items.length,
-                            pendingCount,
+                            pendingCount: pendingCount + pendingEdits,
                             mdPath: displayPath,
                             copiedPrompt: didCopyPrompt,
-                            items: saved.items
+                            items: saved.itemsForWebview,
+                            latexEdits: saved.latexEdits
                         });
                     }
 
                     if (!silent && didCopyPrompt) {
                         const isZh = locale === "zh-CN";
                         const openLabel = isZh ? "打开 .review.md" : "Open .review.md";
+                        const editSuffixZh = saved.latexEdits.length > 0 ? ` + ${saved.latexEdits.length} 条 LaTeX 直改` : "";
+                        const editSuffixEn = saved.latexEdits.length > 0 ? ` + ${saved.latexEdits.length} direct LaTeX edit(s)` : "";
                         const infoMsg = isZh
-                            ? `已保存 ${saved.items.length} 条审阅批注（待处理 ${pendingCount} 条）至 ${displayPath}，AI 改稿口令已复制到剪贴板！`
-                            : `Saved ${saved.items.length} review comments (${pendingCount} open) to ${displayPath} and copied the AI prompt!`;
+                            ? `已保存 ${saved.items.length} 条批注${editSuffixZh}至 ${displayPath}，AI 改稿口令已复制到剪贴板！`
+                            : `Saved ${saved.items.length} comments${editSuffixEn} to ${displayPath} and copied the AI prompt!`;
                         vscode.window.showInformationMessage(infoMsg, openLabel).then((choice) => {
                             if (choice === openLabel) {
                                 this.openReviewMarkdownDocument();
@@ -654,6 +1328,7 @@ class PdfReviewPanel extends Disposable {
         const settings = {
             cMapUrl: resolveAsUri("lib", "pdfjs", "web", "cmaps/").toString(),
             standardFontDataUrl: resolveAsUri("lib", "pdfjs", "web", "standard_fonts/").toString(),
+            mathliveFontsUrl: resolveAsUri("lib", "mathlive", "fonts/").toString(),
             path: docPath.toString(),
             runtimeConfig: this._buildWebviewRuntimeConfig(myCfg),
             defaults: {
@@ -677,10 +1352,13 @@ class PdfReviewPanel extends Disposable {
 <title>PDFReview</title>
 <link rel="resource" type="application/l10n" href="${resolveAsUri("lib", "pdfjs", "web", "locale", "locale.properties")}">
 <link rel="stylesheet" href="${resolveAsUri("lib", "pdfjs", "web", "viewer.css")}">
+<link rel="stylesheet" href="${resolveAsUri("lib", "mathlive", "mathlive-fonts.css")}">
+<link rel="stylesheet" href="${resolveAsUri("lib", "mathlive", "mathlive-static.css")}">
 <link rel="stylesheet" href="${resolveAsUri("src", "webview", "pdfreview.css")}">
 <script src="${resolveAsUri("lib", "pdfjs", "build", "pdf.js")}"></script>
 <script src="${resolveAsUri("lib", "pdfjs", "build", "pdf.worker.js")}"></script>
 <script src="${resolveAsUri("lib", "pdfjs", "web", "viewer.js")}"></script>
+<script src="${resolveAsUri("lib", "mathlive", "mathlive.min.js")}"></script>
 <script src="${resolveAsUri("src", "webview", "main.js")}"></script>
 </head>`;
 

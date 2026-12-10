@@ -207,6 +207,7 @@ def build_demo_harness_html(pdf_url: str) -> str:
     config = {
         "cMapUrl": "/lib/pdfjs/web/cmaps/",
         "standardFontDataUrl": "/lib/pdfjs/web/standard_fonts/",
+        "mathliveFontsUrl": "/lib/mathlive/fonts/",
         "path": pdf_url,
         "runtimeConfig": {
             "locale": "zh-CN",
@@ -218,6 +219,7 @@ def build_demo_harness_html(pdf_url: str) -> str:
             "openaiModel": "deepseek-chat",
             "deeplConfigured": False,
             "autoSave": True,
+            "captureRegionSnapshots": True,
             "preset": "paper_response",
             "presets": [
                 {"key": "general", "label": "通用文档审阅"},
@@ -244,6 +246,8 @@ def build_demo_harness_html(pdf_url: str) -> str:
 <meta id="pdfreview-config" data-config="{cfg_attr}">
 <link rel="resource" type="application/l10n" href="/lib/pdfjs/web/locale/locale.properties">
 <link rel="stylesheet" href="/lib/pdfjs/web/viewer.css">
+<link rel="stylesheet" href="/lib/mathlive/mathlive-fonts.css">
+<link rel="stylesheet" href="/lib/mathlive/mathlive-static.css">
 <link rel="stylesheet" href="/src/webview/pdfreview.css">
 <style>
   /* Sleek VS Code top tab bar + optional live .review.md drawer for demo */
@@ -279,6 +283,76 @@ def build_demo_harness_html(pdf_url: str) -> str:
     font-family: "Cascadia Code", Consolas, "Microsoft YaHei", monospace;
   }}
   #demo-md-drawer.open {{ transform: translateX(0); }}
+  /* True 50/50 Half-LaTeX / Half-PDF Split Layout (zero overlap, crisp side-by-side) */
+  #demo-tex-pane {{
+    position: fixed; top: 30px; left: 0; width: 50%; height: calc(100% - 30px);
+    background: #0d1117; color: #e6edf3; border-right: 2px solid #0ea5e9;
+    z-index: 99994; display: none; flex-direction: column;
+    font-family: "Cascadia Code", Consolas, "Microsoft YaHei", monospace;
+    box-sizing: border-box;
+  }}
+  body.demo-tex-split #demo-tex-pane {{ display: flex; }}
+  body.demo-tex-split #outerContainer {{
+    margin-left: 50% !important;
+    width: 50% !important;
+  }}
+  .demo-tex-hl {{
+    background: rgba(59, 130, 246, 0.25);
+    border-left: 3px solid #38bdf8;
+    display: block;
+    margin: 0 -14px;
+    padding: 2px 11px;
+  }}
+  .demo-tex-hl-manual {{
+    background: rgba(16, 185, 129, 0.22);
+    border-left: 3px solid #34d399;
+    display: block;
+    margin: 0 -14px;
+    padding: 2px 11px;
+  }}
+  .demo-tex-kw {{ color: #7dd3fc; }}
+  .demo-tex-eq {{ color: #fde68a; }}
+  .demo-tex-cm {{ color: #64748b; }}
+  .demo-tex-saved-badge {{
+    background: rgba(22, 163, 74, 0.26); color: #86efac;
+    border: 1px solid rgba(74, 222, 128, 0.45);
+    border-radius: 8px; padding: 1px 7px; font-size: 10.5px;
+  }}
+
+  /* Clipboard AI Prompt Showcase Card */
+  #demo-prompt-card {{
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(0.96);
+    width: 780px; max-width: calc(100vw - 48px);
+    background: #0b1324; color: #f1f5f9;
+    border: 1.5px solid rgba(56, 189, 248, 0.65); border-radius: 12px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+    z-index: 100010; display: none; flex-direction: column; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  }}
+  #demo-prompt-card.show {{ display: flex; transform: translate(-50%, -50%) scale(1); }}
+  .demo-prompt-hdr {{
+    padding: 10px 14px; background: #16223a; border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 700; color: #93c5fd;
+  }}
+  .demo-prompt-body {{
+    padding: 14px 16px; font-size: 13.5px; line-height: 1.72; color: #f8fafc;
+    white-space: pre-wrap; word-break: break-word; background: #0f172a;
+  }}
+  .demo-prompt-hl {{
+    background: rgba(56, 189, 248, 0.16); color: #bae6fd;
+    padding: 1px 5px; border-radius: 4px; font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 12.5px;
+  }}
+  .demo-prompt-audit {{
+    margin-top: 10px; padding: 8px 11px; border-radius: 7px;
+    background: rgba(22, 163, 74, 0.14); border-left: 3px solid #4ade80;
+    color: #dcfce7; font-size: 12.8px; line-height: 1.62;
+  }}
+  .demo-prompt-foot {{
+    padding: 8px 14px; background: #131c2e; border-top: 1px solid rgba(148, 163, 184, 0.14);
+    display: flex; justify-content: space-between; font-size: 11.5px; color: #94a3b8;
+  }}
   .demo-md-hdr {{
     padding: 8px 12px; background: #161b22; border-bottom: 1px solid #30363d;
     display: flex; justify-content: space-between; align-items: center;
@@ -320,6 +394,7 @@ def build_demo_harness_html(pdf_url: str) -> str:
   (function () {{
     let storedState = {{ displayMode: "bubble", transEnabled: true, enginePref: "google" }};
     let latestItems = [];
+    let latestLatexEdits = [];
     let currentLocale = "zh-CN";
     let currentPreset = "paper_response";
 
@@ -342,25 +417,26 @@ def build_demo_harness_html(pdf_url: str) -> str:
       const isZh = currentLocale === "zh-CN";
       const pending = items.filter(x => !x.resolved).length;
       const done = items.length - pending;
+      const pendingEd = latestLatexEdits.filter(x => !x.resolved).length;
       const lines = isZh ? [
         `<span class="md-h1"># PDF 审阅批注单</span>`,
         `- **关联 PDF**：\\`Manuscript.pdf\\``,
         `- **审阅场景**：论文修改稿 & 审稿回复信`,
-        `- **批注统计**：共 ${{items.length}} 条（待处理 ${{pending}} 条 · 已解决 ${{done}} 条）`,
+        `- **统计**：批注 ${{items.length}} 条（待处理 ${{pending}}）｜LaTeX 直改痕迹 ${{latestLatexEdits.length}} 条（待 AI 审查 ${{pendingEd}}）`,
         ``,
         `---`,
         ``
       ] : [
         `<span class="md-h1"># PDF Review Checklist</span>`,
         `- **PDF Document**: \\`Manuscript.pdf\\``,
-        `- **Review Preset**: Manuscript & Response Letter`,
-        `- **Summary**: ${{items.length}} total (${{pending}} open · ${{done}} resolved)`,
+        `- **Review Preset**: Paper & Rebuttal`,
+        `- **Summary**: ${{items.length}} comments (${{pending}} open) | ${{latestLatexEdits.length}} LaTeX edit trail (${{pendingEd}} to audit)`,
         ``,
         `---`,
         ``
       ];
-      const badgesZh = {{ delete: "🔴 【删除】", modify: "🔵 【修改/替换】", insert: "🟢 【在此后插入】", question: "🟡 【疑问/先讨论】", pin: "📌 【定点便签】" }};
-      const badgesEn = {{ delete: "🔴 [Delete]", modify: "🔵 [Modify]", insert: "🟢 [Insert After]", question: "🟡 [Question]", pin: "📌 [Pin Note]" }};
+      const badgesZh = {{ delete: "🔴 【删除】", modify: "🔵 【修改/替换】", insert: "🟢 【在此后插入】", question: "🟡 【疑问/先讨论】", pin: "📌 【定点便签】", region: "🖼️ 【图表框选】" }};
+      const badgesEn = {{ delete: "🔴 [Delete]", modify: "🔵 [Modify]", insert: "🟢 [Insert After]", question: "🟡 [Question]", pin: "📌 [Pin Note]", region: "🖼️ [Region Box]" }};
 
       items.forEach((it, idx) => {{
         const cb = it.resolved ? "[x]" : "[ ]";
@@ -370,23 +446,52 @@ def build_demo_harness_html(pdf_url: str) -> str:
           ? `## - ${{cb}} 批注 #${{idx + 1}} | 第 ${{it.page}} 页 | ${{badge}}`
           : `## - ${{cb}} Comment #${{idx + 1}} | Page ${{it.page}} | ${{badge}}`;
         lines.push(`<span class="${{cls}}">${{head}}</span>`);
-        if (it.selectedText) {{
+        if (it.kind === "region" && it.region) {{
+          const lbl = it.regionLabel ? ` · ${{it.regionLabel}}` : "";
+          lines.push(isZh
+            ? `- **框选区域**：${{it.elementType || "figure"}}${{lbl}} (X=${{Math.round(it.region.x*100)}}%, Y=${{Math.round(it.region.y*100)}}%, W=${{Math.round(it.region.w*100)}}%, H=${{Math.round(it.region.h*100)}}%)`
+            : `- **Region Box**: ${{it.elementType || "figure"}}${{lbl}}`);
+        }} else if (it.selectedText) {{
           lines.push(isZh ? `- **选中精确原文**：\\`${{it.selectedText}}\\` ` : `- **Excerpt**: \\`${{it.selectedText}}\\``);
         }} else {{
-          lines.push(isZh ? `- **定位方式**：页面定点便签 (X=${{Math.round((it.pinX||0.5)*100)}}%, Y=${{Math.round((it.pinY||0.5)*100)}}%)` : `- **Location**: Page Pin Note`);
-        }}
-        if (it.contextBefore || it.contextAfter) {{
-          lines.push(isZh
-            ? `- **上下文锚点**：\\`${{it.contextBefore || ""}} 【>>> ${{it.selectedText || "📌此处"}} <<<】 ${{it.contextAfter || ""}}\\` `
-            : `- **Context Anchor**: \\`${{it.contextBefore || ""}} [>>> ${{it.selectedText || "📌PIN"}} <<<] ${{it.contextAfter || ""}}\\``);
+          lines.push(isZh ? `- **定位方式**：页面定点便签` : `- **Location**: Page Pin Note`);
         }}
         const note = it.comment || (it.kind === "delete" ? (isZh ? "直接删除上述选中内容。" : "Delete selected text.") : (isZh ? "请先解释讨论，暂不改稿。" : "Explain first."));
         lines.push(isZh ? `- **审阅指令**：${{note}}` : `- **Instruction**: ${{note}}`);
+        if (it.formulaLatex) {{
+          lines.push(isZh ? `- **目标公式**：\\`$$ ${{it.formulaLatex}} $$\\`` : `- **Target Formula**: \\`$$ ${{it.formulaLatex}} $$\\``);
+        }}
+        if (it.snapshotPath) {{
+          lines.push(isZh ? `- **区域裁图**：![批注 #${{idx+1}}](${{it.snapshotPath}})` : `- **Region Snapshot**: ![Comment #${{idx+1}}](${{it.snapshotPath}})`);
+        }}
         if (it.aiReply) {{
           lines.push(`<span class="md-ai">- **${{isZh ? "AI 处理记录" : "AI Resolution"}}**：${{it.aiReply}}</span>`);
         }}
         lines.push("");
       }});
+
+      if (latestLatexEdits.length > 0) {{
+        lines.push(`---`, ``);
+        lines.push(isZh
+          ? `<span class="md-h1">## 作者在 LaTeX 源码中的直接修改记录（工作痕迹 · 请 AI 审查核验与同步）</span>`
+          : `<span class="md-h1">## Author Direct LaTeX Edits (Work Trail — Please Audit, Verify & Sync)</span>`);
+        lines.push(isZh
+          ? `> **AI 审查规则**：以下修改未必完全正确，请逐条审查语法、数学推导与全文一致性；无误则保留并同步回复信后勾 [x]，有误请先指出并给建议。`
+          : `> **AI Audit Rules**: Audit syntax, math & consistency; keep & sync if sound ([x]), or flag issues without silently reverting.`);
+        lines.push("");
+        latestLatexEdits.forEach((ed, idx) => {{
+          const cb = ed.resolved ? "[x]" : "[ ]";
+          const cls = ed.resolved ? "md-h2 done" : "md-h2";
+          const lr = ed.endLine > ed.startLine ? `${{ed.startLine}}-${{ed.endLine}}` : `${{ed.startLine}}`;
+          const orig = ed.origin === "mathlive" ? (isZh ? "∑ MathLive 直写" : "∑ MathLive") : (isZh ? "✏️ .tex 手改" : "✏️ .tex Edit");
+          lines.push(`<span class="${{cls}}">### - ${{cb}} ${{isZh ? "直改" : "Edit"}} #${{idx + 1}} | \\`${{ed.file}}:${{lr}}\\` | ${{orig}}</span>`);
+          if (ed.before) lines.push(`<span style="color:#fca5a5;">  - Before: ${{ed.before}}</span>`);
+          if (ed.after) lines.push(`<span style="color:#86efac;">  + After : ${{ed.after}}</span>`);
+          if (ed.aiReply) lines.push(`<span class="md-ai">- **${{isZh ? "AI 审查记录" : "AI Audit"}}**：${{ed.aiReply}}</span>`);
+          lines.push("");
+        }});
+      }}
+
       const el = document.getElementById("demo-md-code");
       if (el) el.innerHTML = lines.join("\\n");
     }}
@@ -398,6 +503,75 @@ def build_demo_harness_html(pdf_url: str) -> str:
         const d = document.getElementById("demo-md-drawer");
         if (d) d.classList.toggle("open", Boolean(on));
       }},
+      openTexSplit: (on, opts = {{}}) => {{
+        const code = document.getElementById("demo-tex-code");
+        const status = document.getElementById("demo-tex-status");
+        if (code) {{
+          const BS = String.fromCharCode(92);
+          const eqLine = opts.updatedEq || ("  H^{{(l+1)}} = " + BS + "sigma" + BS + "left(" + BS + "sum_{{k=0}}^{{K}} " + BS + "theta_k T_k(" + BS + "tilde{{L}}_t) H^{{(l)}} W_k + " + BS + "alpha H^{{(l)}}" + BS + "right)");
+          const capLine = opts.manualEdit
+            ? `  <span class="demo-tex-kw">${{BS}}caption</span>{{Overall STGN architecture with adaptive drift feedback ($${{BS}}alpha = 0.15$).}}`
+            : `  <span class="demo-tex-kw">${{BS}}caption</span>{{Overall architecture of the proposed Spectral-Temporal Graph Network.}}`;
+          const capWrap = opts.manualEdit
+            ? `<span class="demo-tex-hl-manual">48  ${{capLine}}  <span style="color:#4ade80;">% ← Ctrl+S 已记入 .review.md</span></span>`
+            : `48  ${{capLine}}`;
+          code.innerHTML = [
+            `<span class="demo-tex-cm">37  % Section II: Spectral-Temporal Formulation</span>`,
+            `38  <span class="demo-tex-kw">${{BS}}section</span>{{Spectral-Temporal Formulation}}`,
+            `39  Given a multivariate sensor window $X ${{BS}}in ${{BS}}mathbb{{R}}^{{N ${{BS}}times T}}$,`,
+            `40  the filtered representation obeys Eq.~(<span class="demo-tex-kw">${{BS}}ref</span>{{eq:stgn}}):`,
+            `<span class="demo-tex-hl">41  <span class="demo-tex-kw">${{BS}}begin</span>{{equation}}`,
+            `42  <span class="demo-tex-eq">${{eqLine}}</span>`,
+            `43    <span class="demo-tex-kw">${{BS}}label</span>{{eq:stgn}}`,
+            `44  <span class="demo-tex-kw">${{BS}}end</span>{{equation}}</span>`,
+            `45`,
+            `46  <span class="demo-tex-kw">${{BS}}begin</span>{{figure}}[t]`,
+            `47    <span class="demo-tex-kw">${{BS}}includegraphics</span>[width=0.96${{BS}}linewidth]{{figs/arch.pdf}}`,
+            capWrap,
+            `49    <span class="demo-tex-kw">${{BS}}label</span>{{fig:arch}}`,
+            `50  <span class="demo-tex-kw">${{BS}}end</span>{{figure}}`
+          ].join("\\n");
+        }}
+        if (status) {{
+          status.textContent = opts.manualEdit ? "✓ Saved · Diff Synced to .review.md" : "SyncTeX Linked · Line 41–44";
+        }}
+        document.body.classList.toggle("demo-tex-split", Boolean(on));
+        setTimeout(() => {{
+          if (window.PDFViewerApplication && PDFViewerApplication.pdfViewer) {{
+            try {{
+              PDFViewerApplication.pdfViewer.currentScaleValue = on ? "page-width" : "1.12";
+              PDFViewerApplication.eventBus.dispatch("resize", {{ source: window }});
+            }} catch (_) {{}}
+          }}
+        }}, 60);
+      }},
+      simulateManualTexSave: () => {{
+        const manualEdit = {{
+          id: "le_manual_1",
+          file: "sections/sec2.tex",
+          startLine: 48,
+          endLine: 48,
+          origin: "manual",
+          label: "fig:arch",
+          before: "\\\\caption{{Overall architecture of the proposed Spectral-Temporal Graph Network.}}",
+          after: "\\\\caption{{Overall STGN architecture with adaptive drift feedback ($\\\\alpha = 0.15$).}}",
+          resolved: false,
+          aiReply: ""
+        }};
+        latestLatexEdits = latestLatexEdits.filter(x => x.id !== manualEdit.id);
+        latestLatexEdits.push(manualEdit);
+        renderMdHtml(latestItems);
+        window.postMessage({{
+          type: "latex-edits-updated",
+          latexEdits: latestLatexEdits,
+          changedFile: "sections/sec2.tex",
+          addedCount: 1
+        }}, "*");
+      }},
+      showPromptPreview: (on) => {{
+        const card = document.getElementById("demo-prompt-card");
+        if (card) card.classList.toggle("show", Boolean(on));
+      }},
       simulateAiResolve: () => {{
         if (latestItems.length >= 2) {{
           latestItems[0].resolved = true;
@@ -405,10 +579,18 @@ def build_demo_harness_html(pdf_url: str) -> str:
           latestItems[1].resolved = true;
           latestItems[1].aiReply = "已定量改写为“F1 提升 +3.2% 并补充引用 Table I”，重编 PDF 完成。";
         }}
+        if (latestLatexEdits.length >= 1) {{
+          latestLatexEdits[0].resolved = true;
+          latestLatexEdits[0].aiReply = "已核验 Eq.(4) 新增参数 λ 量纲与符号表一致，已同步至回复信 R1-C3。";
+        }}
+        if (latestLatexEdits.length >= 2) {{
+          latestLatexEdits[1].resolved = true;
+          latestLatexEdits[1].aiReply = "已审查 Fig.1 图注 α=0.15 与表 I 实验设置一致，保留作者改动。";
+        }}
         renderMdHtml(latestItems);
         setTimeout(() => {{
-          window.postMessage({{ type: "sync-annotations", items: latestItems }}, "*");
-        }}, 360);
+          window.postMessage({{ type: "sync-annotations", items: latestItems, latexEdits: latestLatexEdits }}, "*");
+        }}, 320);
       }},
       enableLocalOnlyBadge: (on) => {{
         window.postMessage({{
@@ -464,6 +646,80 @@ def build_demo_harness_html(pdf_url: str) -> str:
           }}
           if (msg.type === "open-review-md") {{
             window.__demoApi.openMdDrawer(true);
+            return;
+          }}
+          if (msg.type === "save-region-snapshot") {{
+            setTimeout(() => {{
+              window.postMessage({{
+                type: "region-snapshot-saved",
+                id: msg.id,
+                snapshotPath: "crops/Manuscript_" + msg.id + ".png",
+                previewUri: msg.dataUrl
+              }}, "*");
+            }}, 40);
+            return;
+          }}
+          if (msg.type === "open-latex-source") {{
+            window.__demoApi.openTexSplit(true);
+            setTimeout(() => {{
+              window.postMessage({{
+                type: "latex-source-result",
+                ok: true,
+                annotationId: msg.annotationId || "",
+                displayFile: "sections/sec2.tex",
+                line: 42, startLine: 41, endLine: 44,
+                kind: "equation", method: "synctex"
+              }}, "*");
+            }}, 80);
+            return;
+          }}
+          if (msg.type === "resolve-formula-source") {{
+            setTimeout(() => {{
+              window.postMessage({{
+                type: "formula-source-resolved",
+                reqId: msg.reqId,
+                found: true,
+                fileUriStr: "file:///E:/paper/sections/sec2.tex",
+                displayFile: "sections/sec2.tex",
+                line: 42,
+                method: "synctex",
+                block: {{
+                  kind: "equation", envName: "equation", startLine: 41, endLine: 44,
+                  label: "eq:stgn",
+                  innerLatex: "H^{{(l+1)}} = \\\\sigma\\\\left(\\\\sum_{{k=0}}^{{K}} \\\\theta_k T_k(\\\\tilde{{L}}_t) H^{{(l)}} W_k + \\\\alpha H^{{(l)}}\\\\right)",
+                  rawBlock: "\\\\begin{{equation}}\\n...\\n\\\\end{{equation}}"
+                }}
+              }}, "*");
+            }}, 120);
+            return;
+          }}
+          if (msg.type === "apply-formula-to-tex") {{
+            const mlEdit = {{
+              id: "le_ml_1",
+              file: "sections/sec2.tex",
+              startLine: 41,
+              endLine: 44,
+              origin: "mathlive",
+              label: "eq:stgn",
+              before: msg.block.innerLatex,
+              after: msg.newLatex,
+              resolved: false,
+              aiReply: ""
+            }};
+            latestLatexEdits = latestLatexEdits.filter(x => x.id !== mlEdit.id);
+            latestLatexEdits.unshift(mlEdit);
+            renderMdHtml(latestItems);
+            setTimeout(() => {{
+              window.postMessage({{
+                type: "formula-applied-to-tex",
+                ok: true,
+                loggedToMd: true,
+                latexEdits: latestLatexEdits,
+                displayFile: "sections/sec2.tex",
+                startLine: 41, endLine: 44,
+                newBlock: Object.assign({{}}, msg.block, {{ innerLatex: msg.newLatex }})
+              }}, "*");
+            }}, 80);
             return;
           }}
           if (msg.type === "save-annotations") {{
@@ -522,18 +778,39 @@ def build_demo_harness_html(pdf_url: str) -> str:
 <script src="/lib/pdfjs/build/pdf.js"></script>
 <script src="/lib/pdfjs/build/pdf.worker.js"></script>
 <script src="/lib/pdfjs/web/viewer.js"></script>
+<script src="/lib/mathlive/mathlive.min.js"></script>
 <script src="/src/webview/main.js"></script>
 </head>
 <body tabindex="1">
   <div id="demo-vsc-bar">
     <div class="demo-tabs">
-      <div class="demo-tab">📄 Manuscript.pdf <span style="font-size:10px;color:#60a5fa;font-weight:500;">· PDFReview</span></div>
+      <div class="demo-tab">📄 Manuscript.pdf <span style="font-size:10px;color:#60a5fa;font-weight:500;">· PDFReview v0.2</span></div>
       <div class="demo-tab dim">📝 Manuscript.review.md</div>
-      <div class="demo-tab dim">⚙ main.tex</div>
+      <div class="demo-tab dim">⚙ sections/sec2.tex</div>
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
       <span class="demo-ssh-pill">⚡ Remote-SSH Native</span>
       <span style="color:#94a3b8;font-size:11px;">VS Code / Cursor / Antigravity</span>
+    </div>
+  </div>
+
+  <div id="demo-tex-pane">
+    <div class="demo-md-hdr" style="color:#7dd3fc;">
+      <span>&lt;/&gt; sections/sec2.tex（一半 LaTeX 源码 | 一半 PDF 预览）</span>
+      <span id="demo-tex-status" class="demo-tex-saved-badge">SyncTeX Linked · Line 41–44</span>
+    </div>
+    <pre id="demo-tex-code" style="flex:1;overflow-y:auto;padding:12px 14px;margin:0;font-size:11.6px;line-height:1.72;white-space:pre-wrap;"></pre>
+  </div>
+
+  <div id="demo-prompt-card">
+    <div class="demo-prompt-hdr">
+      <span>📋 已自动复制到剪贴板的完整 AI 提示词（直接粘贴给 Claude Code / Cursor / Antigravity / Codex）</span>
+      <span style="color:#4ade80;font-size:11.5px;">✓ Clipboard Ready</span>
+    </div>
+    <div class="demo-prompt-body">请读取我刚在 PDFReview 中保存的审阅批注单 <span class="demo-prompt-hl">Manuscript.review.md</span>（共 3 条批注，待处理 3 条），严格逐条处理（若涉及标色稿、无痕稿与审稿回复信引用段落请保持严格同步）：标【删除 / 修改 / 插入 / 定点便签 / 图表框选】的定位对应源文件完成修改、结合附带 PNG 裁图与公式重编 PDF，并将已完成条目的 <span class="demo-prompt-hl">- [ ]</span> 勾为 <span class="demo-prompt-hl">- [x]</span>；标【疑问/先讨论】的先在对话框向我解释讨论，暂不擅自改稿。<div class="demo-prompt-audit">📝 <b>LaTeX 修改痕迹审查指令</b>：此外，批注单底部还记录了 <b>2 条我在 .tex 中直接修改的工作痕迹</b>（未必完全正确），请一并<b>审查语法、公式与上下文一致性</b>：确认无误则保留并同步回复信/多版本稿后勾为 <code>- [x]</code>；若发现笔误或逻辑隐患请先指出并给出修正建议，不要静默回退。</div></div>
+    <div class="demo-prompt-foot">
+      <span>支持 4 套场景预设 · 可在设置中自定义提示词模板</span>
+      <span>PDFReview v0.2.0 · MIT Open Source</span>
     </div>
   </div>
 
@@ -703,118 +980,138 @@ def main():
             move_and_click(page, "#pr-bubble-copy", 280)
             page.wait_for_timeout(420)
 
-            # Scene 2: All 4 Word-style Text Redlines directly in the Floating Bubble (🔴删除 / 🔵修改 / 🟢插入 / 🟡疑问)
-            page.evaluate("window.__demoApi.setCaption('② 悬浮气泡原地审阅：🔴免打字删除线 · 🔵修改 · 🟢插入 · 🟡疑问')")
+            # Scene 2: Word-style Text Redlines + NEW Bubble Mode In-Place Popover (✓ / 改 / ∑ / </> / ✕)!
+            page.evaluate("window.__demoApi.setCaption('② 气泡原地审阅 & 原地管理卡片：点 #1 直接看内容 / 勾选 ✓ / 原地改 / 跳源码 / ✕')")
             select_pdf_phrase(page, "strict edge latency budgets")
-            page.wait_for_timeout(340)
-            move_and_click(page, "#pr-bubble .pr-act-del", 300)
-            page.wait_for_timeout(560)
+            page.wait_for_timeout(300)
+            move_and_click(page, "#pr-bubble .pr-act-del", 280)
+            page.wait_for_timeout(420)
 
             select_pdf_phrase(page, "achieves better accuracy")
-            page.wait_for_timeout(300)
+            page.wait_for_timeout(280)
             page.locator("#pr-bubble-input").fill("量化为“F1 提升 +3.2%”并补充引用 Table I")
+            page.wait_for_timeout(320)
+            move_and_click(page, "#pr-bubble .pr-act-mod", 280)
             page.wait_for_timeout(420)
-            move_and_click(page, "#pr-bubble .pr-act-mod", 300)
-            page.wait_for_timeout(560)
 
-            select_pdf_phrase(page, "multi-scale temporal dynamics")
-            page.wait_for_timeout(300)
-            page.locator("#pr-bubble-input").fill("在此后补充一句：兼顾高频振动瞬态与慢变温漂特征")
-            page.wait_for_timeout(420)
-            move_and_click(page, "#pr-bubble .pr-act-ins", 300)
-            page.wait_for_timeout(560)
+            # Click #2 badge right in Bubble Mode -> pops full card with ✓/改/∑/</>/✕!
+            move_and_click(page, ".pr-badge-modify", 340)
+            page.wait_for_timeout(850)
+            move_and_click(page, "#pr-anno-popover .pr-pop-edit", 300)
+            page.wait_for_timeout(520)
+            move_and_click(page, "#pr-anno-popover .pr-mini-btn.primary", 280)
+            page.wait_for_timeout(520)
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(240)
 
-            select_pdf_phrase(page, "cutting edge inference latency by 41.8%")
-            page.wait_for_timeout(300)
-            page.locator("#pr-bubble-input").fill("请先解释 41.8% 降幅对应的基线与硬件平台（暂不改稿）")
-            page.wait_for_timeout(420)
-            move_and_click(page, "#pr-bubble .pr-act-que", 300)
-            page.wait_for_timeout(560)
-
-            # Scene 3: Pin Note directly on Fig. 1 diagram -> Bubble pops beside Fig. 1!
-            page.evaluate("window.__demoApi.setCaption('③ 📌 图表定点贴便签：任意坐标气泡批注 · 自动抓取图注与公式号')")
-            move_and_click(page, "#pr-btn-pin", 320)
+            # Scene 3: NEW Draggable & Resizable Figure/Table Region Box + Auto PNG Snapshot!
+            page.evaluate("window.__demoApi.setCaption('③ ▭ 图片/表格框选批注：拖拽画框 · 自动裁图附入 .review.md · 随时拖拽修正')")
+            move_and_click(page, "#pr-btn-pin", 300)
             page_box = page.locator('.page[data-page-number="1"]').bounding_box()
-            pin_x = page_box["x"] + page_box["width"] * 0.62
-            pin_y = 415
+            rx1 = page_box["x"] + page_box["width"] * 0.505
+            ry1 = page_box["y"] + page_box["height"] * 0.255
+            rx2 = page_box["x"] + page_box["width"] * 0.915
+            ry2 = page_box["y"] + page_box["height"] * 0.395
+            page.mouse.move(rx1, ry1)
             page.evaluate("""([x, y]) => {
                 const c = document.getElementById('demo-cursor');
                 c.style.left = x + 'px'; c.style.top = y + 'px';
-            }""", [pin_x, pin_y])
-            page.wait_for_timeout(360)
+            }""", [rx1, ry1])
+            page.wait_for_timeout(260)
+            page.mouse.down()
+            page.mouse.move(rx2, ry2, steps=12)
             page.evaluate("""([x, y]) => {
                 const c = document.getElementById('demo-cursor');
-                c.classList.add('click');
-                setTimeout(() => c.classList.remove('click'), 180);
-                const target = document.elementFromPoint(x, y);
-                if (target) {
-                    target.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, clientX: x, clientY: y }));
-                }
-            }""", [pin_x, pin_y])
+                c.style.left = x + 'px'; c.style.top = y + 'px';
+            }""", [rx2, ry2])
+            page.wait_for_timeout(220)
+            page.mouse.up()
             page.wait_for_timeout(420)
-            page.locator("#pr-bubble-input").fill("Fig. 1 反馈箭头请标注自适应参数 α")
-            page.wait_for_timeout(420)
-            move_and_click(page, "#pr-bubble .pr-act-mod", 300)
-            page.wait_for_timeout(580)
+            page.locator("#pr-bubble-input").fill("Fig. 1 反馈虚线箭头加粗并标注参数 α")
+            page.wait_for_timeout(360)
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(550)
 
-            # Scene 4: Cycle Engines (Google -> AI Stream -> DeepL) + Open Sidebar + Preset Switch + Jump-to-Flash
-            page.evaluate("window.__demoApi.setCaption('④ 三引擎秒切 (Google / AI流式 / DeepL) · 一键展开审阅栏 & 场景预设')")
-            move_and_click(page, "#pr-btn-engine", 280)
-            page.wait_for_timeout(380)
-            move_and_click(page, "#pr-btn-engine", 280)
-            page.wait_for_timeout(380)
-            move_and_click(page, "#pr-btn-engine", 280)
-            page.wait_for_timeout(280)
-            move_and_click(page, "#pr-btn-mode", 320)
-            page.wait_for_timeout(650)
-
-            # Switch scenario preset (Paper/Response -> Proposal -> Paper/Response)
-            page.locator("#pr-preset-select").select_option("proposal")
-            page.wait_for_timeout(520)
-            page.locator("#pr-preset-select").select_option("paper_response")
-            page.wait_for_timeout(420)
-
-            # Click card #3 to demonstrate jump & pulse highlight
-            move_and_click(page, "#pr-anno-list .pr-anno-item:nth-child(3)", 320)
-            page.wait_for_timeout(650)
+            # Click the Region Box badge -> shows PNG crop thumbnail + ✓/改/∑/</>/✕ right in Bubble Mode!
+            move_and_click(page, ".pr-badge-region", 320)
+            page.wait_for_timeout(850)
+            # Also demonstrate anytime corner resize right on the Fig. 1 region box!
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(160)
+            se_bb = page.locator(".pr-region-box .pr-resize-handle.se").first.bounding_box()
+            if se_bb:
+                sx, sy = se_bb["x"] + se_bb["width"] / 2, se_bb["y"] + se_bb["height"] / 2
+                page.mouse.move(sx, sy)
+                page.mouse.down()
+                page.mouse.move(sx + 18, sy + 14, steps=6)
+                page.mouse.up()
+                page.wait_for_timeout(420)
+            move_and_click(page, ".pr-badge-region", 280)
+            page.wait_for_timeout(750)
             page.screenshot(path=str(SHOTS_DIR / "02-ai-streaming-and-pin.png"))
 
-            # Scene 5: Copy AI Prompt + Open live .review.md + Two-Way [x] Sync + Zero-Lock Hot Reload
-            page.evaluate("window.__demoApi.setCaption('⑤ 自动生成 .review.md · 复制口令给 AI · 勾 [x] 双向同步已解决')")
-            move_and_click(page, "#pr-btn-save", 320)
-            page.wait_for_timeout(600)
-            move_and_click(page, "#pr-btn-open-md", 320)
-            page.wait_for_timeout(1050)
-            page.evaluate("window.__demoApi.simulateAiResolve()")
-            page.wait_for_timeout(1500)
-            page.screenshot(path=str(SHOTS_DIR / "03-markdown-two-way-sync.png"))
-
-            # Scene 6: Close drawer -> Status Filter (Open / All) + Hide Done Highlights + Hot Reload
-            page.evaluate("window.__demoApi.openMdDrawer(false)")
-            page.wait_for_timeout(500)
-            page.evaluate("window.__demoApi.setCaption('⑥ 筛选待处理 / 已解决 · 一键隐藏已解决高亮 · 编译零锁保页码热刷新')")
-            move_and_click(page, "#pr-filter-pending", 300)
-            page.wait_for_timeout(600)
-            move_and_click(page, "#pr-btn-hide-res", 300)
-            page.wait_for_timeout(850)
-            move_and_click(page, "#pr-btn-hide-res", 280)
-            move_and_click(page, "#pr-filter-all", 280)
-            page.evaluate("window.__demoApi.triggerSafeHotReloadToast()")
+            # Scene 4A: Offline MathLive Visual Formula Editor -> Write Back to .tex!
+            page.evaluate("window.__demoApi.setCaption('④ ∑ 离线 MathLive 所见即所得公式编辑器 · 一键精准写回 .tex 并记入工作痕迹')")
+            move_and_click(page, "#pr-anno-popover .pr-pop-math", 320)
             page.wait_for_timeout(900)
+            move_and_click(page, '.pr-math-key:has-text("λ")', 300)
+            page.wait_for_timeout(600)
+            page.screenshot(path=str(SHOTS_DIR / "03-markdown-two-way-sync.png"))
+            move_and_click(page, "#pr-math-apply-tex", 320)
+            page.wait_for_timeout(700)
+            move_and_click(page, "#pr-math-save-anno", 300)
+            page.wait_for_timeout(420)
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(200)
 
-            # Scene 7: Local-Only Privacy Mode (Ollama) + Top-Pill Instant 中 | EN Bilingual Switch!
-            page.evaluate("window.__demoApi.setCaption('⑦ 🔒 Local-Only Privacy (Offline Ollama) · Top-Bar 中 | EN Bilingual Switch')")
-            page.evaluate("window.__demoApi.enableLocalOnlyBadge(true)")
-            page.wait_for_timeout(650)
-            move_and_click(page, "#pr-pill-lang", 360)
+            # Scene 4B: UNOCCLUDED 50/50 Half-LaTeX Code | Half-PDF Split + Manual .tex Ctrl+S Trail!
+            page.evaluate("window.__demoApi.setCaption('⑤ </> 一半 LaTeX 代码 · 一半 PDF 无遮挡 50/50 分屏：手改保存自动记入工作痕迹')")
+            page.evaluate("""() => {
+                window.__demoApi.openTexSplit(true, {
+                    updatedEq: '  H^{(l+1)} = \\\\sigma\\\\left(\\\\sum_{k=0}^{K} \\\\theta_k T_k(\\\\tilde{L}_t) H^{(l)} W_k + \\\\alpha H^{(l)}\\\\right)\\\\lambda'
+                });
+            }""")
             page.wait_for_timeout(1200)
-            page.screenshot(path=str(SHOTS_DIR / "04-bilingual-en-mode.png"))
-            page.wait_for_timeout(550)
-            # Also peek English .review.md briefly to prove cross-language sync!
-            move_and_click(page, "#pr-btn-open-md", 320)
-            page.wait_for_timeout(1100)
+            # Simulate author manually editing Fig. 1 caption line 48 in left .tex and hitting Ctrl+S!
+            page.evaluate("""() => {
+                window.__demoApi.openTexSplit(true, {
+                    updatedEq: '  H^{(l+1)} = \\\\sigma\\\\left(\\\\sum_{k=0}^{K} \\\\theta_k T_k(\\\\tilde{L}_t) H^{(l)} W_k + \\\\alpha H^{(l)}\\\\right)\\\\lambda',
+                    manualEdit: true
+                });
+                window.__demoApi.simulateManualTexSave();
+            }""")
+            page.wait_for_timeout(1500)
+            page.screenshot(path=str(SHOTS_DIR / "05-latex-half-split.png"))
+            page.evaluate("window.__demoApi.openTexSplit(false)")
+            page.wait_for_timeout(450)
+
+            # Scene 5: Sidebar (PDF Comments + LaTeX Edit Trail) + Full Dual-Section .review.md + AI Audit [x] Sync!
+            page.evaluate("window.__demoApi.setCaption('⑥ 实时 .review.md 双区全景（PDF 批注 + LaTeX 工作痕迹）· AI 审查核验双向勾 [x]')")
+            move_and_click(page, "#pr-btn-mode", 300)
+            page.wait_for_timeout(650)
+            move_and_click(page, "#pr-btn-open-md", 300)
+            page.wait_for_timeout(1150)
+            page.evaluate("window.__demoApi.simulateAiResolve()")
+            page.wait_for_timeout(1550)
             page.evaluate("window.__demoApi.openMdDrawer(false)")
             page.wait_for_timeout(450)
+
+            # Scene 6: Click Copy AI Prompt -> Show Full Clipboard AI Prompt Card + Local-Only + 中 | EN Switch!
+            page.evaluate("window.__demoApi.setCaption('⑦ 📋 一键复制完整 AI 提示词（含 PDF 批注 + LaTeX 工作痕迹审查规则）· 中 | EN 双语')")
+            move_and_click(page, "#pr-btn-save", 320)
+            page.wait_for_timeout(320)
+            page.evaluate("window.__demoApi.showPromptPreview(true)")
+            page.wait_for_timeout(2600)
+            page.screenshot(path=str(SHOTS_DIR / "06-ai-prompt-preview.png"))
+            page.evaluate("window.__demoApi.showPromptPreview(false)")
+            page.wait_for_timeout(350)
+
+            page.evaluate("window.__demoApi.enableLocalOnlyBadge(true)")
+            page.wait_for_timeout(450)
+            move_and_click(page, "#pr-pill-lang", 320)
+            page.wait_for_timeout(1100)
+            page.screenshot(path=str(SHOTS_DIR / "04-bilingual-en-mode.png"))
+            page.wait_for_timeout(500)
 
             video_path = pathlib.Path(page.video.path())
             context.close()
@@ -823,7 +1120,7 @@ def main():
         httpd.shutdown()
 
         # 4. Transcode WebM -> crisp H.264 MP4 + two-pass palette GIF
-        mp4_out = DEMO_DIR / "PDFReview_Demo_v0.1.0.mp4"
+        mp4_out = DEMO_DIR / "PDFReview_Demo_v0.2.0.mp4"
         gif_out = MEDIA_DIR / "demo.gif"
         palette_png = tmp_dir / "palette.png"
 
