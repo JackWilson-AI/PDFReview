@@ -135,6 +135,7 @@
 - 请先查看 **[贡献与共创指南（CONTRIBUTING.md）](./CONTRIBUTING.md)**（零依赖、`F5` 一键调试、`npm test` 即可验证）。
 - 欢迎认领带有 [`good first issue`](https://github.com/JackWilson-AI/PDFReview/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) / [`help wanted`](https://github.com/JackWilson-AI/PDFReview/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) 标签的任务，或在 **[Discussions 讨论区](https://github.com/JackWilson-AI/PDFReview/discussions)** 发起功能共创与讨论。
 - 每一份合入 `main` 分支的 Pull Request 都会**自动计入 GitHub 官方「贡献者」列表**与下方贡献者墙：
+- **核心共创成员**：[@JackWilson-AI](https://github.com/JackWilson-AI)、[@zhenxing-Zhang](https://github.com/zhenxing-Zhang)、[@Echo-Beauty](https://github.com/Echo-Beauty)
 
 <a href="https://github.com/JackWilson-AI/PDFReview/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=JackWilson-AI/PDFReview" alt="PDFReview 贡献者" />
