@@ -2,6 +2,22 @@
 
 All notable changes to **PDFReview** will be documented in this file.
 
+## [0.2.1] - 2026-12-15
+
+### Fixed & Improved — Click-to-LaTeX SyncTeX Navigation
+- **Instant Click-to-LaTeX Navigation (`Ctrl + Click` & Auto Plain-Click Sync)**:
+  - **`Ctrl + Click`** (`Cmd + Click` on macOS) anywhere on a PDF now jumps immediately (0ms delay) to the exact `.tex` line in side-by-side split view—no awkward double-click required (`Ctrl + Double-Click` remains supported).
+  - **Automatic Plain-Click Sync (`pdfreview.synctex.clickJump`, default `"auto"`)**: whenever a `.tex` file is already open side-by-side or the top-bar **`</> LaTeX`** Sync toggle is active, plain single-clicking any sentence, equation, or figure on the PDF automatically scrolls and flashes the exact `.tex` line without stealing PDF focus or interfering with drag-selection, double-click translation, or PDF internal links.
+  - Clicking **`</> LaTeX`** now jumps to the section currently visible on screen (instead of line 1 of `main.tex`), toggles live Click-to-LaTeX Sync (`</> LaTeX Sync: ON`), and renders a crisp blue click-ripple indicator on the PDF.
+- **Overhauled Pure-JS SyncTeX Parser (100% Parity with TeX Live `pdflatex` & `xelatex`)**:
+  - Added full **hierarchical `(` hbox tree resolution** and TeX **paragraph-terminator artifact filtering**, eliminating the classic SyncTeX off-by-N-lines / wrong-file jump caused by leading `x` and trailing `\parfillskip` nodes carrying the paragraph-end tag (including after `\input{sections/...}`).
+  - Added full support for **SyncTeX `=` coordinate shorthand** (`-synctex=1/2/-1`), **leftward kern geometry (`k`: `[h - w, h]`)**, **XeLaTeX glue-only lines**, and PDF.js `convertToPdfPoint` MediaBox/rotation coordinates.
+  - Filtered TeX system/generated files (`.cls`, `.sty`, `texmf-dist`, `.aux`, `.bbl`, `.toc`) so section headings, captions, and citations never jump into system packages, with multi-candidate ranked fallback.
+- **Resilient `.synctex.gz` & `.tex` Discovery + Same-Column Text-Anchor Fallback**:
+  - Searches exact raw PDF stems first (fixing filenames with spaces, parentheses, or CJK characters) across PDF directory, parent directory, and common LaTeX build dirs (`build/`, `out/`, `output/`, `aux/`), and invalidates SyncTeX cache on PDF rebuild.
+  - Resolves Overleaf `/compile/` prefixes, extensionless `\input` paths, nested subpaths (`sections/method.tex`), and recursive workspace `**/*.tex` files.
+  - Upgraded `.synctex.gz`-free fallback with **same-column visual line extraction** (no left/right column mixing in two-column IEEE/ACM papers), CJK n-gram matching, `\section`/`\caption` unwrapping, and exact-line cursor centering in `.tex`.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

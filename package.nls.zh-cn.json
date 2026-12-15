@@ -35,5 +35,9 @@
   "cfg.review.captureRegionSnapshots.desc": "框选图片、表格或公式区域时，自动从画布截取高清 PNG 存至 crops/ 并附入 .review.md（便于多模态 AI 直接看图修改）。",
   "cfg.review.trackLatexEdits.desc": "自动将你在 .tex 源码中的直接修改（MathLive 直写与手动保存 Diff）作为工作痕迹记入 .review.md，便于 AI 一并审查核验与多稿同步。",
   "cfg.review.customAiRules.desc": "可选自定义写入 .review.md 头部的 AI 执行规则（填写后覆盖默认场景预设）。",
-  "cfg.review.customClipboardPrompt.desc": "可选自定义复制到剪贴板的 AI 口令模板（支持 {mdPath}、{pendingCount}、{totalCount} 占位符）。"
+  "cfg.review.customClipboardPrompt.desc": "可选自定义复制到剪贴板的 AI 口令模板（支持 {mdPath}、{pendingCount}、{totalCount} 占位符）。",
+  "cfg.synctex.clickJump.desc": "控制点击 PDF 时自动导航到 LaTeX 源码具体行的方式（优先 SyncTeX 精准逆向定位，缺省时自动回退同栏文本锚点匹配）。无论此项如何设置，按住 Ctrl+单击（macOS 为 Cmd+单击）均随时可用。",
+  "cfg.synctex.clickJump.auto": "自动联动（推荐）：当旁侧已打开 .tex 源码或开启顶栏 </> LaTeX 联动时，直接单击 PDF 任意位置即自动跳转；Ctrl+单击 随时可用。",
+  "cfg.synctex.clickJump.always": "始终单击跳转：在带 .tex / .synctex.gz 源码的 PDF 上直接单击任意位置，自动分屏打开 .tex 并定位到具体行。",
+  "cfg.synctex.clickJump.ctrlClick": "仅 Ctrl+单击：仅按住 Ctrl+单击（或手动开启 </> LaTeX 联动）时跳转 LaTeX 源码。"
 }

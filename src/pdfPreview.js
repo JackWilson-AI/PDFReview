@@ -20,7 +20,9 @@ const {
 } = require("./core/reviewStore");
 const {
     decompressSyncTexBuffer,
+    isUserTexSource,
     parseSyncTex,
+    resolveSyncTexCandidates,
     resolveSyncTexLocation,
     resolveTexByTextAnchor,
     extractLatexBlockAtLine,
@@ -168,8 +170,9 @@ class PdfReviewPanel extends Disposable {
         this._lastWrittenMd = "";
         this._lastSelfMdWriteAt = 0;
         this._mdWatcher = null;
-        this._synctexCache = { mtime: -1, uriStr: "", parsed: null };
+        this._synctexCache = { mtime: -1, size: -1, uriStr: "", parsed: null };
         this._texHighlightDeco = null;
+        this._texBlockHighlightDeco = null;
 
         const initialCfg = this._readConfig();
         const savedUiLocale = context && context.globalState ? context.globalState.get("pdfreview.uiLocaleOverride") : null;
@@ -210,6 +213,10 @@ class PdfReviewPanel extends Disposable {
                 try { this._texHighlightDeco.dispose(); } catch (_) {}
                 this._texHighlightDeco = null;
             }
+            if (this._texBlockHighlightDeco) {
+                try { this._texBlockHighlightDeco.dispose(); } catch (_) {}
+                this._texBlockHighlightDeco = null;
+            }
         }));
 
         this._register(vscode.workspace.onDidChangeConfiguration((e) => {
@@ -232,10 +239,12 @@ class PdfReviewPanel extends Disposable {
             new vscode.RelativePattern(resourceRoot, getUriBaseName(resource))
         ));
         this._register(pdfWatcher.onDidChange(() => {
+            this._synctexCache = { mtime: -1, size: -1, uriStr: "", parsed: null };
             this._retryCount = 0;
             this.scheduleSafeReload(550);
         }));
         this._register(pdfWatcher.onDidCreate(() => {
+            this._synctexCache = { mtime: -1, size: -1, uriStr: "", parsed: null };
             this._retryCount = 0;
             this.scheduleSafeReload(550);
         }));
@@ -291,6 +300,9 @@ class PdfReviewPanel extends Disposable {
                 trackLatexEdits: cfg.get("review.trackLatexEdits") !== false,
                 customAiRules: cfg.get("review.customAiRules") || "",
                 customClipboardPrompt: cfg.get("review.customClipboardPrompt") || ""
+            },
+            synctex: {
+                clickJump: cfg.get("synctex.clickJump") || "auto"
             }
         };
     }
@@ -311,6 +323,7 @@ class PdfReviewPanel extends Disposable {
             autoSave: cfg.review.autoSave,
             captureRegionSnapshots: cfg.review.captureRegionSnapshots,
             trackLatexEdits: cfg.review.trackLatexEdits,
+            clickJump: (cfg.synctex && cfg.synctex.clickJump) || "auto",
             preset: this._activePreset || cfg.review.preset,
             presets: listPresets(locale)
         };
@@ -563,25 +576,73 @@ class PdfReviewPanel extends Disposable {
         } catch (_) {}
     }
 
+    _getRawPdfStem() {
+        const base = getUriBaseName(this.resource);
+        return base.replace(/\.pdf$/i, "");
+    }
+
+    _hasVisibleTexEditorBeside() {
+        const pdfCol = this.webviewEditor.viewColumn || vscode.ViewColumn.One;
+        for (const ed of vscode.window.visibleTextEditors) {
+            if (ed && ed.document && ed.document.uri.path.toLowerCase().endsWith(".tex") && ed.viewColumn && ed.viewColumn !== pdfCol) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     async _loadSyncTexCached() {
         const pdfDirUri = vscode.Uri.joinPath(this.resource, "..");
-        const stem = sanitizeStem(getUriBaseName(this.resource));
-        const candidates = [
-            vscode.Uri.joinPath(pdfDirUri, `${stem}.synctex.gz`),
-            vscode.Uri.joinPath(pdfDirUri, `${stem}.synctex`)
+        const parentDirUri = vscode.Uri.joinPath(pdfDirUri, "..");
+        const rawStem = this._getRawPdfStem();
+        const safeStem = sanitizeStem(getUriBaseName(this.resource));
+        const stems = rawStem === safeStem ? [rawStem] : [rawStem, safeStem];
+
+        const searchDirs = [
+            pdfDirUri,
+            parentDirUri,
+            vscode.Uri.joinPath(pdfDirUri, "build"),
+            vscode.Uri.joinPath(pdfDirUri, "out"),
+            vscode.Uri.joinPath(pdfDirUri, "output"),
+            vscode.Uri.joinPath(pdfDirUri, "aux"),
+            vscode.Uri.joinPath(pdfDirUri, ".aux"),
+            vscode.Uri.joinPath(parentDirUri, "build"),
+            vscode.Uri.joinPath(parentDirUri, "out")
         ];
+
+        const candidates = [];
+        const seen = new Set();
+        for (const dir of searchDirs) {
+            for (const stem of stems) {
+                if (!stem) continue;
+                for (const ext of [".synctex.gz", ".synctex"]) {
+                    const uri = vscode.Uri.joinPath(dir, `${stem}${ext}`);
+                    const key = uri.toString();
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        candidates.push(uri);
+                    }
+                }
+            }
+        }
+
         for (const uri of candidates) {
             try {
                 const st = await vscode.workspace.fs.stat(uri);
-                if (!st || !(st.type & vscode.FileType.File)) continue;
+                if (!st || !(st.type & vscode.FileType.File) || st.size === 0) continue;
                 const uriStr = uri.toString();
-                if (this._synctexCache.uriStr === uriStr && this._synctexCache.mtime === st.mtime && this._synctexCache.parsed) {
+                if (
+                    this._synctexCache.uriStr === uriStr &&
+                    this._synctexCache.mtime === st.mtime &&
+                    this._synctexCache.size === st.size &&
+                    this._synctexCache.parsed
+                ) {
                     return this._synctexCache.parsed;
                 }
                 const bytes = await vscode.workspace.fs.readFile(uri);
                 const text = decompressSyncTexBuffer(Buffer.from(bytes));
                 const parsed = parseSyncTex(text);
-                this._synctexCache = { mtime: st.mtime, uriStr, parsed };
+                this._synctexCache = { mtime: st.mtime, size: st.size, uriStr, parsed };
                 return parsed;
             } catch (_) {}
         }
@@ -589,29 +650,64 @@ class PdfReviewPanel extends Disposable {
     }
 
     async _resolveSyncTexInputUri(rawInputPath) {
+        const raw = String(rawInputPath || "").trim();
+        if (!raw) return null;
+
         const pdfDirUri = vscode.Uri.joinPath(this.resource, "..");
+        const parentDirUri = vscode.Uri.joinPath(pdfDirUri, "..");
         const pdfDirPosix = pdfDirUri.path || "/";
-        const resolvedPosix = resolveSyncTexPathPosix(pdfDirPosix, rawInputPath);
+        const wfRoots = (vscode.workspace && Array.isArray(vscode.workspace.workspaceFolders))
+            ? vscode.workspace.workspaceFolders
+                .filter((wf) => wf.uri.scheme === this.resource.scheme && wf.uri.authority === this.resource.authority)
+                .map((wf) => wf.uri)
+            : [];
+        const baseDirs = [pdfDirUri, parentDirUri, ...wfRoots];
+
+        const normRaw = raw.replace(/\\/g, "/").replace(/\/\.\//g, "/").replace(/\/{2,}/g, "/");
+        const baseNameOnly = path.posix.basename(normRaw);
+        const pathVariants = baseNameOnly && !baseNameOnly.includes(".")
+            ? [normRaw, `${normRaw}.tex`]
+            : [normRaw];
+
         const candidates = [];
+        const seen = new Set();
+        const addCandidate = (uri) => {
+            if (!uri) return;
+            const key = uri.toString();
+            if (seen.has(key)) return;
+            seen.add(key);
+            candidates.push(uri);
+        };
 
-        if (this.resource.scheme === "file") {
-            if (/^[A-Za-z]:\//.test(resolvedPosix)) {
-                candidates.push(vscode.Uri.file(resolvedPosix));
-            } else if (resolvedPosix.startsWith("/") && process.platform === "win32" && /^\/[A-Za-z]:\//.test(resolvedPosix)) {
-                candidates.push(vscode.Uri.file(resolvedPosix.slice(1)));
-            } else {
-                candidates.push(vscode.Uri.file(resolvedPosix));
+        for (const pv of pathVariants) {
+            const resolvedPosix = resolveSyncTexPathPosix(pdfDirPosix, pv);
+            if (resolvedPosix) {
+                if (this.resource.scheme === "file") {
+                    if (/^[A-Za-z]:\//.test(resolvedPosix)) {
+                        addCandidate(vscode.Uri.file(resolvedPosix));
+                    } else if (resolvedPosix.startsWith("/") && process.platform === "win32" && /^\/[A-Za-z]:\//.test(resolvedPosix)) {
+                        addCandidate(vscode.Uri.file(resolvedPosix.slice(1)));
+                    } else {
+                        addCandidate(vscode.Uri.file(resolvedPosix));
+                    }
+                } else {
+                    const normPosix = resolvedPosix.startsWith("/") ? resolvedPosix : ("/" + resolvedPosix);
+                    addCandidate(this.resource.with({ path: normPosix }));
+                }
             }
-        } else {
-            const normPosix = resolvedPosix.startsWith("/") ? resolvedPosix : ("/" + resolvedPosix);
-            candidates.push(this.resource.with({ path: normPosix }));
-        }
 
-        // Also try basename relative to pdfDir and parent dir (common for build/main.pdf)
-        const baseName = path.posix.basename(String(rawInputPath || "").replace(/\\/g, "/"));
-        if (baseName) {
-            candidates.push(vscode.Uri.joinPath(pdfDirUri, baseName));
-            candidates.push(vscode.Uri.joinPath(pdfDirUri, "..", baseName));
+            // Strip Overleaf `/compile/` prefix or leading `./` and try progressive trailing subpaths
+            // across pdfDir, parentDir (for build/main.pdf), and workspace roots.
+            const stripped = pv.replace(/^\/compile\//i, "").replace(/^\.\//, "").replace(/^[A-Za-z]:\//, "").replace(/^\/+/, "");
+            const segs = stripped.split("/").filter((s) => s && s !== "." && s !== "..");
+            // Try full relative path and trailing 1..4 segments (e.g. sections/method.tex, method.tex)
+            const maxDepth = Math.min(segs.length, 4);
+            for (let depth = maxDepth; depth >= 1; depth--) {
+                const tail = segs.slice(segs.length - depth);
+                for (const dir of baseDirs) {
+                    addCandidate(vscode.Uri.joinPath(dir, ...tail));
+                }
+            }
         }
 
         for (const c of candidates) {
@@ -629,7 +725,10 @@ class PdfReviewPanel extends Disposable {
             searchDirs.push(parentDirUri);
         }
 
-        const subHints = ["sections", "section", "chapters", "chapter", "tex", "src", "content", "contents", "manuscript"];
+        const subHints = [
+            "sections", "section", "chapters", "chapter", "tex", "src",
+            "content", "contents", "manuscript", "body", "paper", "parts", "includes", "subfiles"
+        ];
         for (const sub of subHints) {
             searchDirs.push(vscode.Uri.joinPath(pdfDirUri, sub));
             if (searchDirs.includes(parentDirUri)) {
@@ -639,8 +738,21 @@ class PdfReviewPanel extends Disposable {
 
         const seen = new Set();
         const result = [];
+        const addTexUri = async (fileUri) => {
+            if (result.length >= 60) return;
+            const key = fileUri.toString();
+            if (seen.has(key)) return;
+            seen.add(key);
+            try {
+                const st = await vscode.workspace.fs.stat(fileUri);
+                if (!st || !(st.type & vscode.FileType.File) || st.size > 512 * 1024) return;
+                const content = await readTextUri(fileUri);
+                result.push({ path: key, uri: fileUri, content });
+            } catch (_) {}
+        };
+
         for (const d of searchDirs) {
-            if (result.length >= 40) break;
+            if (result.length >= 60) break;
             let entries;
             try {
                 entries = await vscode.workspace.fs.readDirectory(d);
@@ -648,30 +760,42 @@ class PdfReviewPanel extends Disposable {
                 continue;
             }
             for (const [name, type] of entries) {
-                if (result.length >= 40) break;
+                if (result.length >= 60) break;
                 if (!(type & vscode.FileType.File)) continue;
                 if (!name.toLowerCase().endsWith(".tex")) continue;
-                const fileUri = vscode.Uri.joinPath(d, name);
-                const key = fileUri.toString();
-                if (seen.has(key)) continue;
-                seen.add(key);
-                try {
-                    const st = await vscode.workspace.fs.stat(fileUri);
-                    if (st.size > 512 * 1024) continue;
-                    const content = await readTextUri(fileUri);
-                    result.push({ path: key, uri: fileUri, content });
-                } catch (_) {}
+                await addTexUri(vscode.Uri.joinPath(d, name));
             }
         }
+
+        // Supplement with recursive workspace .tex search so custom folder trees (e.g. 01_intro/) are covered too
+        if (result.length < 60 && vscode.workspace && typeof vscode.workspace.findFiles === "function") {
+            try {
+                const wf = vscode.workspace.getWorkspaceFolder ? vscode.workspace.getWorkspaceFolder(this.resource) : null;
+                const searchRoot = wf ? wf.uri : (["build", "out", "output", "aux", "dist", "pdf"].includes(dirName) ? parentDirUri : pdfDirUri);
+                const found = await vscode.workspace.findFiles(
+                    new vscode.RelativePattern(searchRoot, "**/*.tex"),
+                    "**/{node_modules,.git,.vscode,build,out,output,aux}/**",
+                    60
+                );
+                for (const u of found) {
+                    if (result.length >= 60) break;
+                    await addTexUri(u);
+                }
+            } catch (_) {}
+        }
+
         return result;
     }
 
     async _findMainTexUri() {
         const pdfDirUri = vscode.Uri.joinPath(this.resource, "..");
-        const stem = sanitizeStem(getUriBaseName(this.resource));
+        const rawStem = this._getRawPdfStem();
+        const safeStem = sanitizeStem(getUriBaseName(this.resource));
         const direct = [
-            vscode.Uri.joinPath(pdfDirUri, `${stem}.tex`),
-            vscode.Uri.joinPath(pdfDirUri, "..", `${stem}.tex`),
+            vscode.Uri.joinPath(pdfDirUri, `${rawStem}.tex`),
+            vscode.Uri.joinPath(pdfDirUri, "..", `${rawStem}.tex`),
+            vscode.Uri.joinPath(pdfDirUri, `${safeStem}.tex`),
+            vscode.Uri.joinPath(pdfDirUri, "..", `${safeStem}.tex`),
             vscode.Uri.joinPath(pdfDirUri, "main.tex"),
             vscode.Uri.joinPath(pdfDirUri, "..", "main.tex")
         ];
@@ -685,19 +809,22 @@ class PdfReviewPanel extends Disposable {
     }
 
     async _resolveLatexTarget(query = {}) {
-        // 1. Try exact SyncTeX resolution first
+        // 1. Try exact SyncTeX resolution first (iterating ranked user-source candidates)
         if (query.page && query.xPct !== undefined && query.yPct !== undefined) {
             const parsed = await this._loadSyncTexCached();
             if (parsed) {
-                const hit = resolveSyncTexLocation(
+                const candidates = resolveSyncTexCandidates(
                     parsed,
                     query.page,
                     query.xPct,
                     query.yPct,
                     query.pageWidthPt,
-                    query.pageHeightPt
+                    query.pageHeightPt,
+                    { pdfXPt: query.pdfXPt, pdfYPt: query.pdfYPt, maxCandidates: 8 }
                 );
-                if (hit && hit.file) {
+                // Strictly prefer user .tex candidates over TeX Live .cls/.sty files
+                const userCandidates = candidates.filter((c) => c && c.file && (c.isUserSource !== false && isUserTexSource(c.file)));
+                for (const hit of userCandidates) {
                     const resolvedUri = await this._resolveSyncTexInputUri(hit.file);
                     if (resolvedUri) {
                         const content = await readTextUri(resolvedUri);
@@ -714,9 +841,9 @@ class PdfReviewPanel extends Disposable {
             }
         }
 
-        // 2. Fallback to fuzzy text/element anchor search across nearby .tex files
+        // 2. Fallback to fuzzy text/element anchor search across project .tex files
         const texFiles = await this._collectCandidateTexFiles();
-        if (texFiles.length > 0 && (query.selectedText || query.contextBefore || query.regionLabel || query.elementType)) {
+        if (texFiles.length > 0 && (query.selectedText || query.contextBefore || query.contextAfter || query.regionLabel || query.elementType)) {
             const hit = resolveTexByTextAnchor(texFiles, query);
             if (hit && hit.file) {
                 const fileObj = texFiles.find((f) => f.path === hit.file);
@@ -733,7 +860,7 @@ class PdfReviewPanel extends Disposable {
             }
         }
 
-        // 3. Fallback to main .tex file if user clicked top-bar LaTeX split button without specific selection
+        // 3. Fallback to main .tex file if user clicked top-bar LaTeX split button without specific target
         if (query.allowMainFallback) {
             const mainUri = await this._findMainTexUri();
             if (mainUri) {
@@ -766,31 +893,49 @@ class PdfReviewPanel extends Disposable {
             }
         }
 
-        const safeStart = Math.max(0, Math.min(doc.lineCount - 1, (Number(startLine) || 1) - 1));
-        const safeEnd = Math.max(safeStart, Math.min(doc.lineCount - 1, (Number(endLine) || startLine || 1) - 1));
-        const endChar = doc.lineAt(safeEnd).text.length;
-        const range = new vscode.Range(safeStart, 0, safeEnd, endChar);
+        const safeFocus = Math.max(0, Math.min(doc.lineCount - 1, (Number(opts.focusLine || startLine) || 1) - 1));
+        const safeStart = Math.max(0, Math.min(doc.lineCount - 1, (Number(startLine) || safeFocus + 1) - 1));
+        const safeEnd = Math.max(safeStart, Math.min(doc.lineCount - 1, (Number(endLine) || startLine || safeFocus + 1) - 1));
+
+        const focusEndChar = doc.lineAt(safeFocus).text.length;
+        const focusLineRange = new vscode.Range(safeFocus, 0, safeFocus, focusEndChar);
+        const blockRange = new vscode.Range(safeStart, 0, safeEnd, doc.lineAt(safeEnd).text.length);
+        const cursorPos = new vscode.Position(safeFocus, 0);
 
         const editor = await vscode.window.showTextDocument(doc, {
             viewColumn: targetCol,
             preserveFocus: Boolean(opts.preserveFocus),
-            selection: range
+            selection: opts.selectRange ? blockRange : new vscode.Range(cursorPos, cursorPos)
         });
-        editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+        editor.revealRange(focusLineRange, vscode.TextEditorRevealType.InCenter);
 
-        // Brief visual flash highlight on the matched LaTeX block
+        // Brief visual flash highlight on the exact matched LaTeX line (plus soft tint on enclosing block if equation/figure/table)
         try {
             if (this._texHighlightDeco) this._texHighlightDeco.dispose();
+            if (this._texBlockHighlightDeco) this._texBlockHighlightDeco.dispose();
             this._texHighlightDeco = vscode.window.createTextEditorDecorationType({
-                backgroundColor: "rgba(59, 130, 246, 0.24)",
+                backgroundColor: "rgba(59, 130, 246, 0.28)",
                 isWholeLine: true,
-                border: "1px solid rgba(96, 165, 250, 0.65)"
+                border: "1px solid rgba(96, 165, 250, 0.85)"
             });
-            editor.setDecorations(this._texHighlightDeco, [range]);
+            editor.setDecorations(this._texHighlightDeco, [focusLineRange]);
+
+            if (opts.highlightBlock && safeEnd > safeStart) {
+                this._texBlockHighlightDeco = vscode.window.createTextEditorDecorationType({
+                    backgroundColor: "rgba(59, 130, 246, 0.11)",
+                    isWholeLine: true
+                });
+                editor.setDecorations(this._texBlockHighlightDeco, [blockRange]);
+            }
+
             setTimeout(() => {
                 if (this._texHighlightDeco) {
                     try { this._texHighlightDeco.dispose(); } catch (_) {}
                     this._texHighlightDeco = null;
+                }
+                if (this._texBlockHighlightDeco) {
+                    try { this._texBlockHighlightDeco.dispose(); } catch (_) {}
+                    this._texBlockHighlightDeco = null;
                 }
             }, 2200);
         } catch (_) {}
@@ -799,33 +944,61 @@ class PdfReviewPanel extends Disposable {
     }
 
     async openLatexSplitMode(query = {}) {
-        const target = await this._resolveLatexTarget(Object.assign({ allowMainFallback: true }, query));
+        const cfg = this._readConfig();
+        const clickJumpMode = (cfg.synctex && cfg.synctex.clickJump) || "auto";
+        const isAutoSync = Boolean(query.autoSyncOnly);
+
+        if (isAutoSync) {
+            const syncActive = Boolean(query.syncModeActive);
+            if (!syncActive) {
+                if (clickJumpMode === "ctrlClick") return false;
+                if (clickJumpMode === "auto" && !this._hasVisibleTexEditorBeside()) return false;
+            }
+        }
+
+        const allowMainFallback = isAutoSync
+            ? false
+            : (query.allowMainFallback !== undefined ? Boolean(query.allowMainFallback) : true);
+        const target = await this._resolveLatexTarget(Object.assign({}, query, { allowMainFallback }));
         const isZh = (this._activeLocale || "en") === "zh-CN";
         if (!target) {
-            if (this._previewState !== "Disposed") {
+            if (!isAutoSync && this._previewState !== "Disposed") {
                 this.webviewEditor.webview.postMessage({
                     type: "latex-source-result",
                     ok: false,
+                    isAutoSync: false,
                     message: isZh
-                        ? "未在 PDF 附近目录找到关联的 .tex 或 .synctex.gz 源文件"
-                        : "No linked .tex or .synctex.gz source found near this PDF."
+                        ? "未在 PDF 附近目录找到关联的 .tex 或 .synctex.gz 源文件（建议用 -synctex=1 编译）"
+                        : "No linked .tex or .synctex.gz source found near this PDF (tip: compile with -synctex=1)."
                 });
             }
             return false;
         }
-        const sLine = target.block ? target.block.startLine : target.line;
-        const eLine = target.block ? target.block.endLine : target.line;
-        await this._openTexSideBySide(target.uri, sLine, eLine, { preserveFocus: false });
+
+        const exactLine = target.line || (target.block ? target.block.startLine : 1);
+        const blockKind = target.block ? target.block.kind : "paragraph";
+        const isStructuredBlock = blockKind === "equation" || blockKind === "figure" || blockKind === "table";
+        const sLine = target.block ? target.block.startLine : exactLine;
+        const eLine = target.block ? target.block.endLine : exactLine;
+        const preserveFocus = query.preserveFocus !== undefined ? Boolean(query.preserveFocus) : isAutoSync;
+
+        await this._openTexSideBySide(target.uri, sLine, eLine, {
+            focusLine: exactLine,
+            highlightBlock: isStructuredBlock,
+            preserveFocus
+        });
+
         if (this._previewState !== "Disposed") {
             this.webviewEditor.webview.postMessage({
                 type: "latex-source-result",
                 ok: true,
+                isAutoSync,
                 annotationId: query.annotationId || "",
                 displayFile: target.displayFile,
-                line: target.line,
+                line: exactLine,
                 startLine: sLine,
                 endLine: eLine,
-                kind: target.block ? target.block.kind : "paragraph",
+                kind: blockKind,
                 assetPath: target.block ? (target.block.assetPath || "") : "",
                 method: target.method
             });

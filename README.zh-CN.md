@@ -55,7 +55,7 @@
   - **可随时拖拽修正的图片 / 表格 / 公式区域框选（`▭ 框图/便签`）**：按住拖拽画框精准框选图片、子图、表格或公式（单击仍可落针），自动识别 `Fig. 1` / `Table I` / `Eq. (4)`；已画好的框支持随时拖拽移动或拉伸四角修正大小，且支持在设置里开关 **`pdfreview.review.captureRegionSnapshots`** 自动截取高清 PNG 写入 `.review.md` 供多模态 AI 直接看图修改；
   - **内置离线 MathLive 所见即所得公式编辑器 &「左 LaTeX 代码 / 右 PDF」分屏联动**：
     - 内置纯离线 MIT 版 **MathLive**（类 MathType 快捷符号栏 + 完整虚拟数学键盘 + 实时双向 LaTeX 代码框），零外网依赖；
-    - 纯 Node.js 零依赖 **`.synctex.gz` 解析器** + 文本/图注智能模糊兜底（Remote-SSH 原生可用）：点 **`</> LaTeX`** 或在 PDF 上 **`Ctrl + 双击`** 任意公式/段落，直接打开 VS Code 原生左右分屏精准定位 `.tex` 对应行，自动把源公式读入 MathLive 编辑并支持原子化 **`✅ 直接写回 .tex`**（保留 `\label{...}`、`Ctrl+Z` 可撤回）与一键触发重编。
+    - 纯 Node.js 零依赖 **`.synctex.gz` 解析器**（原生兼容 `pdflatex` / `xelatex` / `lualatex` 盒子树与 `=` 简写）+ 同栏智能 `.tex` 文本兜底（Remote-SSH 原生可用）：在 PDF 任意位置 **`Ctrl + 单击`**（或旁侧已开 `.tex` / 开启 **`</> LaTeX`** 联动时**直接单击**），立即精准定位 `.tex` 对应行，自动把源公式读入 MathLive 编辑并支持原子化 **`✅ 直接写回 .tex`**（保留 `\label{...}`、`Ctrl+Z` 可撤回）与一键触发重编。
   - **缩放自适应 + 跨页高亮 + 精确 DOM 上下文**：放大缩小绝不漂移，跨两页选区完整标出 `第 2–3 页`，同页重复词（如 `Table 1`、`本项目`）也能 100% 精准锚定。
 - **📝 自动实时生成 `.review.md` & 双向 `[x]` 状态同步**
   - 内置 4 套场景预设（`通用文档审阅` / `论文修改稿 & 审稿回复信` / `学位大论文` / `项目方案 / 申请书 / RFC`），也支持自定义 AI 规则与剪贴板口令；
@@ -98,7 +98,7 @@
 - **Cursor / Antigravity / Windsurf / VSCodium**：在内置 Open VSX 扩展栏搜索 **`PDFReview`**（`xd11012202.pdfreview-ai`）直接安装。
 
 ### 方式 2：离线 `.vsix` 安装
-从 [GitHub Releases](https://github.com/JackWilson-AI/PDFReview/releases) 下载 `pdfreview-ai-0.2.0.vsix`，在扩展面板右上角 `...` → **「从 VSIX 安装...」** 选中安装即可。
+从 [GitHub Releases](https://github.com/JackWilson-AI/PDFReview/releases) 下载 `pdfreview-ai-0.2.1.vsix`，在扩展面板右上角 `...` → **「从 VSIX 安装...」** 选中安装即可。
 
 ---
 
@@ -127,7 +127,8 @@
 
 - `Enter`（批注框内）：直接存为 `🔵 修改`（或 `📌 便签`）；`Shift + Enter` 换行
 - `Alt + 1 / 2 / 3 / 4`（批注框内）：分别快捷提交 `🔴 删除` / `🔵 修改` / `🟢 插入` / `🟡 疑问`
-- `Ctrl + 双击`（PDF 任意段落/公式/图表）：原生分屏直跳对应 `.tex` 源码精确行
+- `Ctrl + 单击`（macOS 为 `Cmd + 单击`，PDF 任意段落/公式/图表）：原生分屏直跳对应 `.tex` 源码精确行
+- 直接单击 PDF（旁侧已打开 `.tex` 或开启顶栏 `</> LaTeX` 联动时）：自动同步定位 `.tex` 具体行（可通过 `pdfreview.synctex.clickJump` 自定义）
 - `Ctrl + S`：保存 `.review.md` 并一键复制 AI 改稿口令
 - `Esc`：退出框选/贴便签模式 / 关闭气泡卡片与公式编辑器
 

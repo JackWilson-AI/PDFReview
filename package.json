@@ -2,7 +2,7 @@
   "name": "pdfreview-ai",
   "displayName": "PDFReview - Visual PDF Review & AI Translator",
   "description": "%ext.description%",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "xd11012202",
   "galleryBanner": {
     "color": "#0b1324",
@@ -244,6 +244,21 @@
           "type": "string",
           "default": "",
           "description": "%cfg.review.customClipboardPrompt.desc%"
+        },
+        "pdfreview.synctex.clickJump": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "always",
+            "ctrlClick"
+          ],
+          "enumDescriptions": [
+            "%cfg.synctex.clickJump.auto%",
+            "%cfg.synctex.clickJump.always%",
+            "%cfg.synctex.clickJump.ctrlClick%"
+          ],
+          "default": "auto",
+          "description": "%cfg.synctex.clickJump.desc%"
         }
       }
     }

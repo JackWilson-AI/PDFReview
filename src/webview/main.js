@@ -88,6 +88,9 @@
       pinActive: "▭ Drag Box / Click (Esc)",
       mathBtn: "∑ Formula",
       latexBtn: "</> LaTeX",
+      latexBtnActive: "</> LaTeX Sync: ON",
+      latexBtnTitle: "Open LaTeX Split & toggle Click-to-LaTeX sync (Ctrl+Click always jumps)",
+      latexSyncOffToast: "</> Click-to-LaTeX sync paused (Ctrl+Click still jumps anytime)",
       localOnlyBadge: "🔒 Local-Only",
       copyPromptBtn: (n, dirty) => `📋 Copy AI Prompt (${n}${dirty ? "*" : ""})`,
       copyPromptShort: "📋 Copy Prompt",
@@ -155,7 +158,12 @@
       latexTrailManualOrigin: "✏️ .tex Edit",
       mathAttachedToast: "✅ Formula attached & synced to .review.md",
       mathEmptyToast: "✏️ Enter a formula first.",
-      latexOpenedToast: (file, line) => `</> Opened ${file}:${line} side-by-side`,
+      latexOpenedToast: (file, line, method, isAutoSync) => {
+        const tag = method === "synctex" ? "SyncTeX" : (method === "text-anchor" ? "Text Match" : "Main");
+        return isAutoSync
+          ? `</> ${file}:${line} (${tag})`
+          : `</> Jumped to ${file}:${line} (${tag})`;
+      },
       formulaNoteDefault: "Update equation as specified below.",
       listHeader: (pending, total) => `Review List (${pending} open / ${total})`,
       syncOk: "✓ .review.md synced",
@@ -217,6 +225,9 @@
       pinActive: "▭ 拖框/点针 (Esc)",
       mathBtn: "∑ 公式",
       latexBtn: "</> LaTeX",
+      latexBtnActive: "</> LaTeX 联动: 开",
+      latexBtnTitle: "开启 LaTeX 分屏并联动单击跳转（按住 Ctrl+单击 随时可用）",
+      latexSyncOffToast: "</> 已暂停单击联动（Ctrl+单击 仍可随时精准跳转 LaTeX）",
       localOnlyBadge: "🔒 本地隐私",
       copyPromptBtn: (n, dirty) => `📋 复制AI口令 (${n}${dirty ? "*" : ""})`,
       copyPromptShort: "📋 复制AI口令",
@@ -284,7 +295,12 @@
       latexTrailManualOrigin: "✏️ .tex 手改",
       mathAttachedToast: "✅ 公式已写入批注并自动同步 .review.md",
       mathEmptyToast: "✏️ 请先在上方输入或编辑公式",
-      latexOpenedToast: (file, line) => `</> 已分屏定位到 ${file}:${line}`,
+      latexOpenedToast: (file, line, method, isAutoSync) => {
+        const tag = method === "synctex" ? "SyncTeX" : (method === "text-anchor" ? "文本匹配" : "主文件");
+        return isAutoSync
+          ? `</> ${file}:${line} (${tag})`
+          : `</> 已定位到 ${file}:${line} (${tag})`;
+      },
       formulaNoteDefault: "请按下方公式修改此处推导/表达式。",
       listHeader: (pending, total) => `审阅清单 (${pending}待办 / 共${total})`,
       syncOk: "✓ .review.md 已同步",
@@ -352,6 +368,7 @@
     deeplConfigured: false,
     autoSave: true,
     captureRegionSnapshots: true,
+    clickJump: "auto",
     preset: "general",
     presets: []
   };
@@ -362,6 +379,11 @@
   let filterMode    = savedState.filterMode || "all";
   let hideResolved  = savedState.hideResolved !== undefined ? savedState.hideResolved : false;
   let pinMode       = false;
+  let latexSyncMode = false;
+  let pdfClickCandidate = null;
+  let plainClickSyncTimer = null;
+  let lastExplicitLatexJumpAt = 0;
+  let lastClickPingInfo = null;
   let dirtyUnsaved  = false;
   let autoSaveTimer = null;
   let saveSeq       = 0;
@@ -477,6 +499,17 @@
     try {
       if (window.PDFViewerApplication && PDFViewerApplication.pdfViewer) {
         const pv = PDFViewerApplication.pdfViewer.getPageView((Number(pageNum) || 1) - 1);
+        if (pv && pv.pdfPage && Array.isArray(pv.pdfPage.view) && pv.pdfPage.view.length === 4) {
+          const [vx0, vy0, vx1, vy1] = pv.pdfPage.view;
+          const rot = ((pv.viewport && pv.viewport.rotation) || 0) % 360;
+          const rawW = Math.abs(vx1 - vx0);
+          const rawH = Math.abs(vy1 - vy0);
+          const isSwapped = rot === 90 || rot === 270;
+          return {
+            pageWidthPt: +(isSwapped ? rawH : rawW).toFixed(2),
+            pageHeightPt: +(isSwapped ? rawW : rawH).toFixed(2)
+          };
+        }
         if (pv && pv.viewport && pv.viewport.scale) {
           return {
             pageWidthPt: +(pv.viewport.width / pv.viewport.scale).toFixed(2),
@@ -486,6 +519,218 @@
       }
     } catch (_) {}
     return { pageWidthPt: 595.28, pageHeightPt: 841.89 };
+  }
+
+  function convertClientPointToSyncTexPt(pageEl, pageNum, clientX, clientY) {
+    const pr = pageEl.getBoundingClientRect();
+    const localX = Math.max(0, Math.min(pr.width, clientX - pr.left));
+    const localY = Math.max(0, Math.min(pr.height, clientY - pr.top));
+    const xPct = Math.min(0.995, Math.max(0.005, pr.width > 0 ? localX / pr.width : 0.5));
+    const yPct = Math.min(0.995, Math.max(0.005, pr.height > 0 ? localY / pr.height : 0.5));
+    const dims = getPagePdfDimensionsPt(pageNum);
+
+    try {
+      if (window.PDFViewerApplication && PDFViewerApplication.pdfViewer) {
+        const pv = PDFViewerApplication.pdfViewer.getPageView((Number(pageNum) || 1) - 1);
+        if (
+          pv &&
+          pv.viewport &&
+          typeof pv.viewport.convertToPdfPoint === "function" &&
+          pv.pdfPage &&
+          Array.isArray(pv.pdfPage.view) &&
+          pv.pdfPage.view.length === 4 &&
+          pr.width > 0 &&
+          pr.height > 0
+        ) {
+          const vpX = (localX / pr.width) * pv.viewport.width;
+          const vpY = (localY / pr.height) * pv.viewport.height;
+          const pt = pv.viewport.convertToPdfPoint(vpX, vpY);
+          const [vx0, vy0, vx1, vy1] = pv.pdfPage.view;
+          if (Array.isArray(pt) && Number.isFinite(pt[0]) && Number.isFinite(pt[1])) {
+            const pdfXPt = +(pt[0] - vx0).toFixed(2);
+            const pdfYPt = +(vy1 - pt[1]).toFixed(2);
+            if (pdfXPt >= -5 && pdfXPt <= Math.abs(vx1 - vx0) + 5 && pdfYPt >= -5 && pdfYPt <= Math.abs(vy1 - vy0) + 5) {
+              return { xPct, yPct, pdfXPt, pdfYPt, pageWidthPt: dims.pageWidthPt, pageHeightPt: dims.pageHeightPt };
+            }
+          }
+        }
+      }
+    } catch (_) {}
+
+    return {
+      xPct,
+      yPct,
+      pdfXPt: +(xPct * dims.pageWidthPt).toFixed(2),
+      pdfYPt: +(yPct * dims.pageHeightPt).toFixed(2),
+      pageWidthPt: dims.pageWidthPt,
+      pageHeightPt: dims.pageHeightPt
+    };
+  }
+
+  /**
+   * Extract the exact clicked visual line (bounded to the same column in 2-column papers)
+   * plus immediate above/below context lines for rock-solid text-anchor fallback when `.synctex.gz` is absent.
+   */
+  function captureClickTextContext(pageEl, clientX, clientY) {
+    const pr = pageEl.getBoundingClientRect();
+    const spans = [];
+    pageEl.querySelectorAll(".textLayer span").forEach((sp) => {
+      const r = sp.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      const txt = (sp.textContent || "").trim();
+      if (!txt) return;
+      spans.push({
+        text: txt,
+        left: r.left,
+        right: r.right,
+        top: r.top,
+        bottom: r.bottom,
+        cx: (r.left + r.right) * 0.5,
+        cy: (r.top + r.bottom) * 0.5,
+        h: r.height
+      });
+    });
+
+    if (spans.length === 0) {
+      return { lineText: "", contextBefore: "", contextAfter: "" };
+    }
+
+    let best = null;
+    let bestScore = Infinity;
+    for (const s of spans) {
+      const insideX = clientX >= s.left - 6 && clientX <= s.right + 6;
+      const insideY = clientY >= s.top - 4 && clientY <= s.bottom + 4;
+      if (insideX && insideY) {
+        best = s;
+        bestScore = 0;
+        break;
+      }
+      const dx = clientX < s.left ? (s.left - clientX) : (clientX > s.right ? (clientX - s.right) : 0);
+      const dy = clientY < s.top ? (s.top - clientY) : (clientY > s.bottom ? (clientY - s.bottom) : 0);
+      if (dy > 42) continue;
+      const sc = Math.hypot(dx * 0.35, dy * 3.0);
+      if (sc < bestScore) {
+        bestScore = sc;
+        best = s;
+      }
+    }
+
+    if (!best) {
+      return { lineText: "", contextBefore: "", contextAfter: "" };
+    }
+
+    const gutterPx = Math.max(26, pr.width * 0.045);
+    const lineTol = Math.max(7, best.h * 0.72);
+    const sameLine = spans
+      .filter((s) => Math.abs(s.cy - best.cy) <= lineTol)
+      .sort((a, b) => a.left - b.left);
+
+    // Split same-Y spans into horizontal column segments at column gutters
+    const segments = [];
+    for (const s of sameLine) {
+      const cur = segments[segments.length - 1];
+      if (!cur || s.left - cur.right > gutterPx) {
+        segments.push({ left: s.left, right: s.right, items: [s] });
+      } else {
+        cur.right = Math.max(cur.right, s.right);
+        cur.items.push(s);
+      }
+    }
+    const chosenSeg = segments.find((seg) => seg.items.includes(best)) || { left: best.left, right: best.right, items: [best] };
+    const lineText = cleanPdfText(chosenSeg.items.map((x) => x.text).join(" ")).slice(0, 180);
+
+    const colLeft = chosenSeg.left - 18;
+    const colRight = chosenSeg.right + 18;
+    const lineStep = Math.max(12, best.h * 1.45);
+    const collectAdjacentLine = (minCy, maxCy) => {
+      const arr = spans
+        .filter((s) => s.cy >= minCy && s.cy <= maxCy && s.right >= colLeft && s.left <= colRight)
+        .sort((a, b) => (Math.abs(a.cy - b.cy) > lineTol ? a.cy - b.cy : a.left - b.left));
+      return cleanPdfText(arr.map((x) => x.text).join(" ")).slice(0, 160);
+    };
+
+    const contextBefore = collectAdjacentLine(best.cy - lineStep * 2.1, best.cy - lineTol);
+    const contextAfter = collectAdjacentLine(best.cy + lineTol, best.cy + lineStep * 2.1);
+
+    return { lineText, contextBefore, contextAfter };
+  }
+
+  function showSyncTexClickPing(pageNum, xPct, yPct) {
+    try {
+      const pageEl = document.querySelector(`.page[data-page-number="${pageNum}"]`);
+      if (!pageEl) return;
+      const ring = document.createElement("div");
+      ring.className = "pr-synctex-ping";
+      ring.style.left = (xPct * 100) + "%";
+      ring.style.top = (yPct * 100) + "%";
+      pageEl.appendChild(ring);
+      setTimeout(() => { try { ring.remove(); } catch (_) {} }, 620);
+    } catch (_) {}
+  }
+
+  function jumpPdfPointToLatex(pageEl, clientX, clientY, opts = {}) {
+    if (!vscodeApi || !pageEl) return;
+    const pageNum = parseInt(pageEl.getAttribute("data-page-number"), 10) || 1;
+    const geo = convertClientPointToSyncTexPt(pageEl, pageNum, clientX, clientY);
+    const clickCtx = captureClickTextContext(pageEl, clientX, clientY);
+    const selRaw = opts.useSelection ? ((window.getSelection() && window.getSelection().toString()) || "") : "";
+    const selText = cleanPdfText(selRaw) || clickCtx.lineText;
+
+    lastClickPingInfo = { page: pageNum, xPct: geo.xPct, yPct: geo.yPct, at: Date.now() };
+    if (opts.explicit) {
+      showSyncTexClickPing(pageNum, geo.xPct, geo.yPct);
+    }
+
+    triggerOpenLatexSource({
+      page: pageNum,
+      xPct: geo.xPct,
+      yPct: geo.yPct,
+      pdfXPt: geo.pdfXPt,
+      pdfYPt: geo.pdfYPt,
+      pageWidthPt: geo.pageWidthPt,
+      pageHeightPt: geo.pageHeightPt,
+      selectedText: selText,
+      contextBefore: clickCtx.contextBefore,
+      contextAfter: clickCtx.contextAfter,
+      allowMainFallback: opts.allowMainFallback !== undefined ? Boolean(opts.allowMainFallback) : Boolean(opts.explicit),
+      autoBubble: Boolean(opts.autoBubble),
+      autoSyncOnly: Boolean(opts.autoSyncOnly),
+      syncModeActive: Boolean(opts.syncModeActive),
+      preserveFocus: opts.preserveFocus
+    });
+  }
+
+  function captureVisiblePageAnchor() {
+    try {
+      const curPage = (window.PDFViewerApplication && PDFViewerApplication.pdfViewer)
+        ? PDFViewerApplication.pdfViewer.currentPageNumber
+        : 1;
+      const pageEl = document.querySelector(`.page[data-page-number="${curPage}"]`);
+      if (!pageEl) return null;
+      const pr = pageEl.getBoundingClientRect();
+      const vc = document.getElementById("viewerContainer");
+      const vr = vc ? vc.getBoundingClientRect() : { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth };
+      const visTop = Math.max(pr.top + 16, vr.top + 48);
+      const visBot = Math.min(pr.bottom - 16, vr.bottom - 24);
+      const targetY = visBot > visTop ? (visTop + Math.min(110, (visBot - visTop) * 0.35)) : (pr.top + pr.height * 0.25);
+      const targetX = pr.left + pr.width * 0.32;
+      const geo = convertClientPointToSyncTexPt(pageEl, curPage, targetX, targetY);
+      const clickCtx = captureClickTextContext(pageEl, targetX, targetY);
+      return {
+        page: curPage,
+        xPct: geo.xPct,
+        yPct: geo.yPct,
+        pdfXPt: geo.pdfXPt,
+        pdfYPt: geo.pdfYPt,
+        pageWidthPt: geo.pageWidthPt,
+        pageHeightPt: geo.pageHeightPt,
+        selectedText: clickCtx.lineText,
+        contextBefore: clickCtx.contextBefore,
+        contextAfter: clickCtx.contextAfter
+      };
+    } catch (_) {
+      return null;
+    }
   }
 
   function formatItemKindLabel(it) {
@@ -799,7 +1044,9 @@
   function triggerOpenLatexSource(query = {}) {
     if (!vscodeApi) return;
     const pageNum = query.page || (window.PDFViewerApplication && PDFViewerApplication.pdfViewer ? PDFViewerApplication.pdfViewer.currentPageNumber : 1);
-    const dims = getPagePdfDimensionsPt(pageNum);
+    const dims = (query.pageWidthPt && query.pageHeightPt)
+      ? { pageWidthPt: query.pageWidthPt, pageHeightPt: query.pageHeightPt }
+      : getPagePdfDimensionsPt(pageNum);
     // In split mode, prefer bubble display so the PDF half isn't squeezed by the sidebar
     if (query.autoBubble && displayMode === "sidebar") {
       displayMode = "bubble";
@@ -810,6 +1057,8 @@
       page: pageNum,
       xPct: query.xPct,
       yPct: query.yPct,
+      pdfXPt: query.pdfXPt,
+      pdfYPt: query.pdfYPt,
       pageWidthPt: dims.pageWidthPt,
       pageHeightPt: dims.pageHeightPt,
       selectedText: query.selectedText || "",
@@ -818,7 +1067,10 @@
       regionLabel: query.regionLabel || "",
       elementType: query.elementType || "",
       annotationId: query.annotationId || "",
-      allowMainFallback: Boolean(query.allowMainFallback)
+      allowMainFallback: query.allowMainFallback !== undefined ? Boolean(query.allowMainFallback) : true,
+      autoSyncOnly: Boolean(query.autoSyncOnly),
+      syncModeActive: Boolean(query.syncModeActive),
+      preserveFocus: query.preserveFocus
     });
   }
 
@@ -2092,7 +2344,12 @@
     setTxt("pr-lang-toggle", langLabel);
     setTxt("pr-pill-lang", langLabel);
     setTxt("pr-btn-math", t.mathBtn);
-    setTxt("pr-btn-latex", t.latexBtn);
+    const latexBtnEl = document.getElementById("pr-btn-latex");
+    if (latexBtnEl) {
+      latexBtnEl.textContent = latexSyncMode ? t.latexBtnActive : t.latexBtn;
+      latexBtnEl.title = t.latexBtnTitle;
+      latexBtnEl.classList.toggle("active-latex", latexSyncMode);
+    }
     setTxt("pr-privacy-pill", t.localOnlyBadge);
     setTxt("pr-side-settings", t.settingsBtn);
     setTxt("pr-side-tobubble", t.toBubbleBtn);
@@ -2159,6 +2416,7 @@
     const eBtn = document.getElementById("pr-btn-engine");
     const eLbl = document.getElementById("pr-engine-label");
     const pBtn = document.getElementById("pr-btn-pin");
+    const lBtn = document.getElementById("pr-btn-latex");
     const privPill = document.getElementById("pr-privacy-pill");
     const bubble = document.getElementById("pr-bubble");
 
@@ -2171,6 +2429,12 @@
       eBtn.classList.toggle("engine-deepl", enginePref === "deepl");
     }
     if (pBtn) pBtn.textContent = pinMode ? t.pinActive : t.pinBtn;
+    if (lBtn) {
+      lBtn.textContent = latexSyncMode ? t.latexBtnActive : t.latexBtn;
+      lBtn.title = t.latexBtnTitle;
+      lBtn.classList.toggle("active-latex", latexSyncMode);
+    }
+    document.body.classList.toggle("pr-latex-sync-active", latexSyncMode);
     if (privPill) privPill.classList.toggle("show", Boolean(runtimeConfig.localOnlyMode));
 
     if (transEnabled && displayMode === "sidebar") {
@@ -2200,7 +2464,7 @@
       <button id="pr-btn-engine" class="pr-pill-btn"><span id="pr-engine-label">Google</span></button>
       <button id="pr-btn-pin" class="pr-pill-btn">▭ Box / Pin</button>
       <button id="pr-btn-math" class="pr-pill-btn math-btn" title="Visual Formula Editor (MathLive)">∑ Formula</button>
-      <button id="pr-btn-latex" class="pr-pill-btn latex-btn" title="Open Half-LaTeX / Half-PDF Split (or Ctrl+DoubleClick PDF)">&lt;/&gt; LaTeX</button>
+      <button id="pr-btn-latex" class="pr-pill-btn latex-btn" title="Open LaTeX Split &amp; toggle Click-to-LaTeX sync (Ctrl+Click always jumps)">&lt;/&gt; LaTeX</button>
       <button id="pr-pill-lang" class="pr-pill-btn lang-btn" title="Switch UI & Review Language (EN / 中文)">EN | 中</button>
       <button id="pr-btn-save" class="pr-pill-btn save-btn">📋 Copy AI Prompt (0)</button>
     `;
@@ -2533,14 +2797,29 @@
           autoBubble
         });
       } else {
-        triggerOpenLatexSource({ allowMainFallback: true, autoBubble });
+        const vis = captureVisiblePageAnchor();
+        if (vis) {
+          triggerOpenLatexSource(Object.assign({}, vis, { allowMainFallback: true, autoBubble }));
+        } else {
+          triggerOpenLatexSource({ allowMainFallback: true, autoBubble });
+        }
       }
     };
 
     document.getElementById("pr-btn-math").addEventListener("click", openMathFromCurrentContext);
     document.getElementById("pr-bubble-math").addEventListener("click", openMathFromCurrentContext);
     document.getElementById("pr-side-math").addEventListener("click", openMathFromCurrentContext);
-    document.getElementById("pr-btn-latex").addEventListener("click", () => openLatexFromCurrentContext(true));
+    document.getElementById("pr-btn-latex").addEventListener("click", () => {
+      if (latexSyncMode) {
+        latexSyncMode = false;
+        refreshUiMode();
+        showToast(T().latexSyncOffToast, 2200);
+        return;
+      }
+      latexSyncMode = true;
+      refreshUiMode();
+      openLatexFromCurrentContext(true);
+    });
     document.getElementById("pr-bubble-tex").addEventListener("click", () => openLatexFromCurrentContext(true));
     document.getElementById("pr-side-tex").addEventListener("click", () => openLatexFromCurrentContext(false));
 
@@ -2866,37 +3145,59 @@
       });
     });
 
-    // Ctrl + Double-Click anywhere on PDF -> Instant SyncTeX / LaTeX Split Jump!
+    // Ctrl/Cmd + Double-Click fallback (deduplicated against Ctrl+Single-Click below)
     document.addEventListener("dblclick", (e) => {
       if (!vscodeApi || !(e.ctrlKey || e.metaKey)) return;
+      if (Date.now() - lastExplicitLatexJumpAt < 450) return;
       const pageEl = e.target && e.target.closest ? e.target.closest(".page[data-page-number]") : null;
       if (!pageEl) return;
       e.preventDefault();
-      const pageNum = parseInt(pageEl.getAttribute("data-page-number"), 10) || 1;
-      const pr = pageEl.getBoundingClientRect();
-      const xPct = Math.min(0.99, Math.max(0.01, (e.clientX - pr.left) / pr.width));
-      const yPct = Math.min(0.99, Math.max(0.01, (e.clientY - pr.top) / pr.height));
-      const selText = cleanPdfText((window.getSelection() && window.getSelection().toString()) || "");
-      const pinInfo = capturePinAnchor(pageEl, e.clientX, e.clientY);
-      triggerOpenLatexSource({
-        page: pageNum,
-        xPct,
-        yPct,
-        selectedText: selText,
-        contextBefore: pinInfo.contextBefore,
+      lastExplicitLatexJumpAt = Date.now();
+      jumpPdfPointToLatex(pageEl, e.clientX, e.clientY, {
+        explicit: true,
+        useSelection: true,
         allowMainFallback: true,
-        autoBubble: true
+        autoBubble: true,
+        preserveFocus: false
       });
     });
 
-    // Region Box Rubber-Band Draw + Dismiss Popover on PDF click
+    // Region Box Rubber-Band Draw + Ctrl/Plain Click-to-LaTeX Tracking + Dismiss Popover
     document.addEventListener("mousedown", (e) => {
       if (e.button !== 0) return;
+      if (plainClickSyncTimer) {
+        clearTimeout(plainClickSyncTimer);
+        plainClickSyncTimer = null;
+      }
+      pdfClickCandidate = null;
       if (!e.target.closest || (!e.target.closest("#pr-anno-popover") && !e.target.closest(".pr-badge-tag"))) {
         closeAnnotationPopover();
       }
-      if (!pinMode) return;
       const pageEl = e.target && e.target.closest ? e.target.closest(".page[data-page-number]") : null;
+      const isInteractiveOverlay = Boolean(
+        e.target && e.target.closest && (
+          e.target.closest(".pr-badge-tag") ||
+          e.target.closest(".pr-region-edge-hit") ||
+          e.target.closest(".pr-resize-handle") ||
+          e.target.closest(".annotationLayer a") ||
+          e.target.closest(".annotationLayer section") ||
+          e.target.closest("#pr-anno-popover")
+        )
+      );
+
+      if (pageEl && !isInteractiveOverlay && !pinMode) {
+        const isCtrlClick = Boolean(e.ctrlKey || e.metaKey);
+        if (isCtrlClick) {
+          e.preventDefault();
+          pdfClickCandidate = { pageEl, startX: e.clientX, startY: e.clientY, ctrl: true, time: Date.now() };
+          return;
+        }
+        if (!e.shiftKey && !e.altKey) {
+          pdfClickCandidate = { pageEl, startX: e.clientX, startY: e.clientY, ctrl: false, time: Date.now() };
+        }
+      }
+
+      if (!pinMode) return;
       if (!pageEl) return;
       e.preventDefault();
       const pageRect = pageEl.getBoundingClientRect();
@@ -3035,6 +3336,47 @@
           }
         }
         return;
+      }
+
+      const clickCand = pdfClickCandidate;
+      pdfClickCandidate = null;
+      if (clickCand && !pinMode && !mathModalOpen) {
+        const moveDist = Math.hypot(e.clientX - clickCand.startX, e.clientY - clickCand.startY);
+        const elapsed = Date.now() - clickCand.time;
+        if (clickCand.ctrl && moveDist < 7) {
+          // Ctrl/Cmd + Single-Click: instant SyncTeX / LaTeX jump (0ms delay, suppresses translation bubble)
+          lastExplicitLatexJumpAt = Date.now();
+          jumpPdfPointToLatex(clickCand.pageEl, e.clientX, e.clientY, {
+            explicit: true,
+            useSelection: false,
+            allowMainFallback: true,
+            autoBubble: true,
+            preserveFocus: false
+          });
+          return;
+        }
+        if (!clickCand.ctrl && moveDist < 5 && elapsed < 450 && (latexSyncMode || runtimeConfig.clickJump !== "ctrlClick")) {
+          const clickX = e.clientX;
+          const clickY = e.clientY;
+          const targetPageEl = clickCand.pageEl;
+          if (plainClickSyncTimer) clearTimeout(plainClickSyncTimer);
+          plainClickSyncTimer = setTimeout(() => {
+            plainClickSyncTimer = null;
+            if (pinMode || mathModalOpen || isTransformingRegion) return;
+            const selNow = window.getSelection();
+            const selStr = selNow ? selNow.toString().trim() : "";
+            if (selStr.length > 0) return;
+            jumpPdfPointToLatex(targetPageEl, clickX, clickY, {
+              explicit: false,
+              useSelection: false,
+              allowMainFallback: false,
+              autoBubble: false,
+              autoSyncOnly: true,
+              syncModeActive: latexSyncMode,
+              preserveFocus: true
+            });
+          }, 165);
+        }
       }
 
       if (!transEnabled) return;
@@ -3186,19 +3528,26 @@
 
       if (msg.type === "latex-source-result") {
         if (msg.ok) {
-          const latexBtn = document.getElementById("pr-btn-latex");
-          if (latexBtn) latexBtn.classList.add("active-latex");
+          const exactLine = msg.line || msg.startLine || 1;
+          if (!msg.isAutoSync) {
+            latexSyncMode = true;
+            refreshUiMode();
+          } else if (lastClickPingInfo && Date.now() - lastClickPingInfo.at < 2500) {
+            showSyncTexClickPing(lastClickPingInfo.page, lastClickPingInfo.xPct, lastClickPingInfo.yPct);
+          }
           if (msg.annotationId) {
             const ann = annotations.find((x) => x.id === msg.annotationId);
             if (ann) {
-              ann.sourceRef = { file: msg.displayFile, line: msg.startLine || msg.line || 1 };
+              ann.sourceRef = { file: msg.displayFile, line: exactLine };
               scheduleAutoSave();
               if (activePopoverId === ann.id) renderPopoverContent();
             }
           }
-          showToast(t.latexOpenedToast(msg.displayFile, msg.startLine || msg.line || 1), 2600);
-        } else {
-          showToast(msg.message || "No .tex source found.", 2800);
+          showToast(t.latexOpenedToast(msg.displayFile, exactLine, msg.method, Boolean(msg.isAutoSync)), msg.isAutoSync ? 1700 : 2600);
+        } else if (!msg.isAutoSync) {
+          latexSyncMode = false;
+          refreshUiMode();
+          showToast(msg.message || "No .tex source found.", 3200);
         }
         return;
       }

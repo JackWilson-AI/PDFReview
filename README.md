@@ -55,7 +55,7 @@ Most PDF extensions either **only translate** (no review workflow) or **mutate/l
   - **Draggable & Resizable Figure / Table / Equation Region Boxes (`▭ Box / Pin`)**: Drag a rectangle over any figure, subfigure, table, or equation (or single-click for a pin). Auto-detects `Fig. 1` / `Table I` / `Eq. (4)` captions, lets you drag/resize anytime, and optionally crops high-DPI PNG snapshots into `crops/` (`pdfreview.review.captureRegionSnapshots`) for multimodal AI agents.
   - **Offline MathLive Visual Formula Editor (MathType-Style) & Half-LaTeX / Half-PDF Split (`</> LaTeX`)**:
     - Built-in 100% offline **MathLive** WYSIWYG math editor with a quick template ribbon + full virtual keyboard + live two-way LaTeX code box.
-    - Pure Node.js zero-dependency **`.synctex.gz` parser** + fuzzy `.tex` fallback (`Ctrl + Double-Click` PDF or click `</> LaTeX`) opens native side-by-side **LaTeX + PDF** editing, auto-loads `.tex` equations into MathLive, and writes edits back atomically (`Ctrl+Z` undoable while preserving `\label{...}`).
+    - Pure Node.js zero-dependency **`.synctex.gz` parser** (full `pdflatex` / `xelatex` / `lualatex` hbox tree & `=` shorthand support) + same-column fuzzy `.tex` fallback: press **`Ctrl + Click`** anywhere on the PDF—or simply **plain-click** when a `.tex` editor is open side-by-side / **`</> LaTeX`** Sync is active—to jump directly to the exact `.tex` line, auto-load equations into MathLive, and write edits back atomically (`Ctrl+Z` undoable while preserving `\label{...}`).
   - **Zoom-Invariant & Multi-Page Highlights**: Percentage-based overlays re-attach cleanly on zoom and span across page boundaries (`Pages 2–3`).
   - **Exact DOM Context Anchors**: Captures 80 characters before and after the actual DOM selection range—zero ambiguity even when short phrases repeat multiple times on the same page.
 - **📝 Live Auto-Synced `.review.md` & Two-Way `[x]` Resolution**
@@ -99,7 +99,7 @@ Most PDF extensions either **only translate** (no review workflow) or **mutate/l
 - **Cursor / Antigravity / Windsurf / VSCodium**: Search **`PDFReview`** (`xd11012202.pdfreview-ai`) directly in the built-in Open VSX extension panel.
 
 ### Option 2: Offline `.vsix` Package
-Download `pdfreview-ai-0.2.0.vsix` from [GitHub Releases](https://github.com/JackWilson-AI/PDFReview/releases) and install via **Extensions → `...` → Install from VSIX...**.
+Download `pdfreview-ai-0.2.1.vsix` from [GitHub Releases](https://github.com/JackWilson-AI/PDFReview/releases) and install via **Extensions → `...` → Install from VSIX...**.
 
 ---
 
@@ -121,7 +121,8 @@ Click **`⚙ Settings`** in the PDFReview sidebar (or search `pdfreview` in VS C
 
 - `Enter` *(in review note box)*: Save as `🔵 Modify` (or `📌 Pin`); `Shift + Enter` inserts a newline
 - `Alt + 1 / 2 / 3 / 4` *(in review note box)*: Submit `🔴 Delete` / `🔵 Modify` / `🟢 Insert` / `🟡 Question`
-- `Ctrl + Double-Click` *(anywhere on PDF)*: Jump directly to the exact `.tex` line / equation / figure in native Half-LaTeX / Half-PDF split mode
+- `Ctrl + Click` (`Cmd + Click`) *(anywhere on PDF)*: Jump directly to the exact `.tex` line / equation / figure in native Half-LaTeX / Half-PDF split mode
+- Plain Single-Click *(when `.tex` is open side-by-side or `</> LaTeX` Sync is active)*: Automatically navigate the side-by-side `.tex` editor to the exact clicked line (configurable via `pdfreview.synctex.clickJump`)
 - `Ctrl + S` (`Cmd + S`): Sync `.review.md` and copy the AI agent prompt to clipboard
 - `Esc`: Exit Box/Pin mode, close Popover / MathLive modal / floating bubble
 

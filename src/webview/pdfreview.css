@@ -88,8 +88,30 @@ body.pr-sidebar-mode #pr-control-pill {
 }
 .pr-pill-btn.latex-btn:hover,
 .pr-pill-btn.latex-btn.active-latex {
-  background: rgba(2, 132, 199, 0.65);
+  background: rgba(2, 132, 199, 0.72);
   color: #fff;
+  border-color: rgba(125, 211, 252, 0.85);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28);
+}
+
+/* Visual ripple ping when SyncTeX / Click-to-LaTeX jumps from a PDF point */
+.pr-synctex-ping {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  margin-top: -13px;
+  border-radius: 50%;
+  border: 2.5px solid #38bdf8;
+  background: rgba(56, 189, 248, 0.24);
+  pointer-events: none;
+  z-index: 25;
+  animation: prSyncPing 0.58s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes prSyncPing {
+  0% { transform: scale(0.35); opacity: 0.95; }
+  70% { transform: scale(1.65); opacity: 0.55; }
+  100% { transform: scale(2.15); opacity: 0; }
 }
 .pr-pill-btn.engine-openai {
   background: rgba(124, 58, 237, 0.44);
