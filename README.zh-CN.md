@@ -30,9 +30,9 @@
 > - **纯 JS SyncTeX 解析器重构**：按 `(` 盒子树精准解析，过滤段落尾伪标签与 `.cls`/`.sty` 系统文件，完整兼容 `pdflatex` / `xelatex` / `lualatex`、`=` 简写、中文/空格文件名与 `build/`/`out/` 目录；无 `.synctex.gz` 时自动回退**双栏防串栏同栏文本锚点匹配**。（[查看完整更新日志](./CHANGELOG.md)）
 
 <div align="center">
-  <img src="./media/demo.gif" alt="PDFReview 功能实景演示" width="96%" />
+  <img src="./media/demo.gif" alt="PDFReview v0.2.1 全功能实景演示" width="96%" />
   <br/>
-  <sub>🎬 <a href="https://github.com/JackWilson-AI/PDFReview/releases/download/v0.2.0/PDFReview_Demo_v0.2.0.mp4">观看 / 下载 1280×720 高清完整演示视频（MP4）</a></sub>
+  <sub>🎬 <a href="https://github.com/JackWilson-AI/PDFReview/releases/download/v0.2.1/PDFReview_Demo_v0.2.1.mp4">观看 / 下载 1280×720 高清完整演示视频（MP4 · v0.2.1 全功能）</a></sub>
 </div>
 
 ---
@@ -86,8 +86,8 @@
 | 悬浮气泡直译 + 自定义大模型 SSE 流式精译 | 气泡原地管理卡片（`✓ / 改 / ∑ / </> / ✕`）+ 可拖拽图表框选裁图 |
 | :---: | :---: |
 | <img src="./media/screenshots/01-review-and-translate.png" alt="划词翻译与AI流式精译" width="100%" /> | <img src="./media/screenshots/02-ai-streaming-and-pin.png" alt="气泡原地卡片与图表框选" width="100%" /> |
-| **内置离线 MathLive 可视化公式编辑器** | **无遮挡 50/50「左 LaTeX 代码 / 右 PDF」分屏与修改痕迹** |
-| <img src="./media/screenshots/03-markdown-two-way-sync.png" alt="MathLive可视化公式编辑器" width="100%" /> | <img src="./media/screenshots/05-latex-half-split.png" alt="左LaTeX右PDF分屏" width="100%" /> |
+| **内置离线 MathLive 可视化公式编辑器** | **点击 PDF 秒跳 LaTeX 源码 50/50 分屏与修改痕迹（`v0.2.1`）** |
+| <img src="./media/screenshots/03-markdown-two-way-sync.png" alt="MathLive可视化公式编辑器" width="100%" /> | <img src="./media/screenshots/05-latex-half-split.png" alt="点击PDF精准定位LaTeX分屏" width="100%" /> |
 | **一键复制完整 AI 提示词（含 PDF 批注 + LaTeX 工作痕迹审查）** | **双向 `[x]` 同步 · 本地隐私模式 · 顶栏一键 `中 \| EN` 秒切** |
 | <img src="./media/screenshots/06-ai-prompt-preview.png" alt="完整AI提示词预览" width="100%" /> | <img src="./media/screenshots/04-bilingual-en-mode.png" alt="英文双语模式与LaTeX修改痕迹" width="100%" /> |
 
@@ -141,7 +141,7 @@
 
 ## 姊妹项目
 
-如果你同时在 VS Code 中撰写/审改 **Markdown** 文档并需要公式形式化验算（`SymPy` / `Z3` / `Lean 4`），欢迎体验姊妹插件 **[MarkReview](https://github.com/JackWilson-AI/MarkReview)**（`xd11012202.markreview-ai`）！
+如果你同时在 VS Code 中撰写/审改 **Markdown** 文档，需要矢量缩放预览与公式形式化验算（`SymPy` / `Z3` / `Lean 4`），欢迎体验姊妹插件 **[MarkReview](https://github.com/JackWilson-AI/MarkReview)**（`xd11012202.markreview-ai`）！
 
 ## 欢迎共创与贡献者
 

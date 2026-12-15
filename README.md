@@ -30,9 +30,9 @@
 > - **Overhauled Pure-JS SyncTeX Parser**: full `pdflatex` / `xelatex` / `lualatex` hbox-tree parity, `=` shorthand, paragraph-end artifact filtering, `.cls`/`.sty` filtering, `build/`/`out/` + Overleaf path support, and same-column text-anchor fallback when `.synctex.gz` is absent. ([Full Changelog](./CHANGELOG.md))
 
 <div align="center">
-  <img src="./media/demo.gif" alt="PDFReview Live Demo" width="96%" />
+  <img src="./media/demo.gif" alt="PDFReview v0.2.1 Full Feature Demo" width="96%" />
   <br/>
-  <sub>🎬 <a href="https://github.com/JackWilson-AI/PDFReview/releases/download/v0.2.0/PDFReview_Demo_v0.2.0.mp4">Watch / Download 1280×720 HD Demo Video (MP4)</a></sub>
+  <sub>🎬 <a href="https://github.com/JackWilson-AI/PDFReview/releases/download/v0.2.1/PDFReview_Demo_v0.2.1.mp4">Watch / Download 1280×720 HD Demo Video (MP4, v0.2.1 Full Walkthrough)</a></sub>
 </div>
 
 ---
@@ -87,8 +87,8 @@ Most PDF extensions either **only translate** (no review workflow) or **mutate/l
 | Dual-Track & Streaming AI Translation | Bubble Mode In-Place Card & Draggable Figure Box (`✓ / Edit / ∑ / </> / ✕`) |
 | :---: | :---: |
 | <img src="./media/screenshots/01-review-and-translate.png" alt="Review and Translate" width="100%" /> | <img src="./media/screenshots/02-ai-streaming-and-pin.png" alt="Bubble Card and Draggable Figure Region Box" width="100%" /> |
-| **Offline MathLive Visual Formula Editor** | **Half-LaTeX / Half-PDF 50/50 SyncTeX Split & Edit Trail** |
-| <img src="./media/screenshots/03-markdown-two-way-sync.png" alt="MathLive Visual Formula Editor" width="100%" /> | <img src="./media/screenshots/05-latex-half-split.png" alt="Half-LaTeX Half-PDF Split Mode" width="100%" /> |
+| **Offline MathLive Visual Formula Editor** | **Click-to-LaTeX SyncTeX 50/50 Split & Auto Edit Trail (`v0.2.1`)** |
+| <img src="./media/screenshots/03-markdown-two-way-sync.png" alt="MathLive Visual Formula Editor" width="100%" /> | <img src="./media/screenshots/05-latex-half-split.png" alt="Click-to-LaTeX SyncTeX 50/50 Split Mode" width="100%" /> |
 | **One-Click Full AI Prompt (PDF Review + LaTeX Audit Trail)** | **Two-Way `[x]` Sync, Local-Only Ollama & Instant `EN \| 中` Switch** |
 | <img src="./media/screenshots/06-ai-prompt-preview.png" alt="Clipboard AI Prompt Preview" width="100%" /> | <img src="./media/screenshots/04-bilingual-en-mode.png" alt="Bilingual EN Mode with LaTeX Edit Trail" width="100%" /> |
 
@@ -148,7 +148,7 @@ npm run package # Build pdfreview-ai-0.2.1.vsix
 
 ## Sister Project & Ecosystem
 
-Reviewing **Markdown** documents with inline redlining and formal math verification (`SymPy` / `Z3` / `Lean 4`)? Check out our sister extension **[MarkReview](https://github.com/JackWilson-AI/MarkReview)** (`xd11012202.markreview-ai`)!
+Reviewing **Markdown** documents with inline redlining, vector preview zoom (`− 100% +` & `Ctrl+Wheel`), and formal math verification (`SymPy` / `Z3` / `Lean 4`)? Check out our sister extension **[MarkReview](https://github.com/JackWilson-AI/MarkReview)** (`xd11012202.markreview-ai`)!
 
 ## Co-Creation & Contributors
 

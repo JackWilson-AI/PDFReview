@@ -220,6 +220,7 @@ def build_demo_harness_html(pdf_url: str) -> str:
             "deeplConfigured": False,
             "autoSave": True,
             "captureRegionSnapshots": True,
+            "clickJump": "auto",
             "preset": "paper_response",
             "presets": [
                 {"key": "general", "label": "通用文档审阅"},
@@ -295,6 +296,16 @@ def build_demo_harness_html(pdf_url: str) -> str:
   body.demo-tex-split #outerContainer {{
     margin-left: 50% !important;
     width: 50% !important;
+  }}
+  body.demo-tex-split #pr-control-pill {{
+    max-width: calc(50% - 20px) !important;
+    right: 10px !important;
+    top: 38px !important;
+    padding: 4px 8px !important;
+    gap: 4px !important;
+  }}
+  #pr-toast {{
+    bottom: 58px !important;
   }}
   .demo-tex-hl {{
     background: rgba(59, 130, 246, 0.25);
@@ -508,32 +519,39 @@ def build_demo_harness_html(pdf_url: str) -> str:
         const status = document.getElementById("demo-tex-status");
         if (code) {{
           const BS = String.fromCharCode(92);
+          const focusLine = Number(opts.focusLine || 42);
           const eqLine = opts.updatedEq || ("  H^{{(l+1)}} = " + BS + "sigma" + BS + "left(" + BS + "sum_{{k=0}}^{{K}} " + BS + "theta_k T_k(" + BS + "tilde{{L}}_t) H^{{(l)}} W_k + " + BS + "alpha H^{{(l)}}" + BS + "right)");
           const capLine = opts.manualEdit
             ? `  <span class="demo-tex-kw">${{BS}}caption</span>{{Overall STGN architecture with adaptive drift feedback ($${{BS}}alpha = 0.15$).}}`
             : `  <span class="demo-tex-kw">${{BS}}caption</span>{{Overall architecture of the proposed Spectral-Temporal Graph Network.}}`;
-          const capWrap = opts.manualEdit
-            ? `<span class="demo-tex-hl-manual">48  ${{capLine}}  <span style="color:#4ade80;">% ← Ctrl+S 已记入 .review.md</span></span>`
-            : `48  ${{capLine}}`;
+          const wrapLine = (ln, html, isManual) => {{
+            if (isManual) return `<span class="demo-tex-hl-manual">${{ln}}  ${{html}}  <span style="color:#4ade80;">% ← Ctrl+S 已记入 .review.md</span></span>`;
+            if (ln === focusLine) return `<span class="demo-tex-hl">${{ln}}  ${{html}}</span>`;
+            return `${{ln}}  ${{html}}`;
+          }};
           code.innerHTML = [
             `<span class="demo-tex-cm">37  % Section II: Spectral-Temporal Formulation</span>`,
-            `38  <span class="demo-tex-kw">${{BS}}section</span>{{Spectral-Temporal Formulation}}`,
-            `39  Given a multivariate sensor window $X ${{BS}}in ${{BS}}mathbb{{R}}^{{N ${{BS}}times T}}$,`,
-            `40  the filtered representation obeys Eq.~(<span class="demo-tex-kw">${{BS}}ref</span>{{eq:stgn}}):`,
-            `<span class="demo-tex-hl">41  <span class="demo-tex-kw">${{BS}}begin</span>{{equation}}`,
-            `42  <span class="demo-tex-eq">${{eqLine}}</span>`,
-            `43    <span class="demo-tex-kw">${{BS}}label</span>{{eq:stgn}}`,
-            `44  <span class="demo-tex-kw">${{BS}}end</span>{{equation}}</span>`,
+            wrapLine(38, `<span class="demo-tex-kw">${{BS}}section</span>{{Spectral-Temporal Formulation}}`),
+            wrapLine(39, `Given a multivariate sensor window $X ${{BS}}in ${{BS}}mathbb{{R}}^{{N ${{BS}}times T}}$, we construct a dynamic affinity graph.`),
+            wrapLine(40, `The filtered representation obeys Eq.~(<span class="demo-tex-kw">${{BS}}ref</span>{{eq:stgn}}):`),
+            wrapLine(41, `<span class="demo-tex-kw">${{BS}}begin</span>{{equation}}`),
+            wrapLine(42, `<span class="demo-tex-eq">${{eqLine}}</span>`),
+            wrapLine(43, `  <span class="demo-tex-kw">${{BS}}label</span>{{eq:stgn}}`),
+            wrapLine(44, `<span class="demo-tex-kw">${{BS}}end</span>{{equation}}`),
             `45`,
-            `46  <span class="demo-tex-kw">${{BS}}begin</span>{{figure}}[t]`,
-            `47    <span class="demo-tex-kw">${{BS}}includegraphics</span>[width=0.96${{BS}}linewidth]{{figs/arch.pdf}}`,
-            capWrap,
-            `49    <span class="demo-tex-kw">${{BS}}label</span>{{fig:arch}}`,
-            `50  <span class="demo-tex-kw">${{BS}}end</span>{{figure}}`
+            wrapLine(46, `<span class="demo-tex-kw">${{BS}}begin</span>{{figure}}[t]`),
+            wrapLine(47, `  <span class="demo-tex-kw">${{BS}}includegraphics</span>[width=0.96${{BS}}linewidth]{{figs/arch.pdf}}`),
+            wrapLine(48, capLine, Boolean(opts.manualEdit)),
+            wrapLine(49, `  <span class="demo-tex-kw">${{BS}}label</span>{{fig:arch}}`),
+            wrapLine(50, `<span class="demo-tex-kw">${{BS}}end</span>{{figure}}`),
+            `51`,
+            wrapLine(52, `<span class="demo-tex-kw">${{BS}}section</span>{{Experimental Evaluation}}`),
+            wrapLine(53, `Table~<span class="demo-tex-kw">${{BS}}ref</span>{{tab:results}} summarizes F1 scores and inference latency on SWaT, WADI, and SMD.`)
           ].join("\\n");
         }}
         if (status) {{
-          status.textContent = opts.manualEdit ? "✓ Saved · Diff Synced to .review.md" : "SyncTeX Linked · Line 41–44";
+          const fl = Number(opts.focusLine || 42);
+          status.textContent = opts.manualEdit ? "✓ Saved · Diff Synced to .review.md" : `SyncTeX Linked · Line ${{fl}}`;
         }}
         document.body.classList.toggle("demo-tex-split", Boolean(on));
         setTimeout(() => {{
@@ -660,15 +678,34 @@ def build_demo_harness_html(pdf_url: str) -> str:
             return;
           }}
           if (msg.type === "open-latex-source") {{
-            window.__demoApi.openTexSplit(true);
+            const combined = ((msg.selectedText || "") + " " + (msg.contextBefore || "") + " " + (msg.contextAfter || "")).toLowerCase();
+            let targetLine = 42;
+            let startLine = 41;
+            let endLine = 44;
+            let kind = "equation";
+            if (combined.includes("fig. 1") || combined.includes("overall architecture") || combined.includes("drift feedback")) {{
+              targetLine = 48; startLine = 46; endLine = 50; kind = "figure";
+            }} else if (combined.includes("table i") || combined.includes("swat") || combined.includes("experimental")) {{
+              targetLine = 53; startLine = 52; endLine = 53; kind = "paragraph";
+            }} else if (combined.includes("multivariate") || combined.includes("affinity graph") || combined.includes("spectral-temporal formulation")) {{
+              targetLine = 39; startLine = 39; endLine = 40; kind = "paragraph";
+            }} else if (msg.yPct !== undefined && msg.yPct > 0.44) {{
+              targetLine = 53; startLine = 52; endLine = 53; kind = "paragraph";
+            }}
+            const updatedEq = latestLatexEdits.find(e => e.origin === "mathlive");
+            window.__demoApi.openTexSplit(true, {{
+              focusLine: targetLine,
+              updatedEq: updatedEq ? ("  " + updatedEq.after) : undefined
+            }});
             setTimeout(() => {{
               window.postMessage({{
                 type: "latex-source-result",
                 ok: true,
+                isAutoSync: Boolean(msg.autoSyncOnly),
                 annotationId: msg.annotationId || "",
                 displayFile: "sections/sec2.tex",
-                line: 42, startLine: 41, endLine: 44,
-                kind: "equation", method: "synctex"
+                line: targetLine, startLine, endLine,
+                kind, method: "synctex"
               }}, "*");
             }}, 80);
             return;
@@ -784,7 +821,7 @@ def build_demo_harness_html(pdf_url: str) -> str:
 <body tabindex="1">
   <div id="demo-vsc-bar">
     <div class="demo-tabs">
-      <div class="demo-tab">📄 Manuscript.pdf <span style="font-size:10px;color:#60a5fa;font-weight:500;">· PDFReview v0.2</span></div>
+      <div class="demo-tab">📄 Manuscript.pdf <span style="font-size:10px;color:#60a5fa;font-weight:500;">· PDFReview v0.2.1</span></div>
       <div class="demo-tab dim">📝 Manuscript.review.md</div>
       <div class="demo-tab dim">⚙ sections/sec2.tex</div>
     </div>
@@ -810,7 +847,7 @@ def build_demo_harness_html(pdf_url: str) -> str:
     <div class="demo-prompt-body">请读取我刚在 PDFReview 中保存的审阅批注单 <span class="demo-prompt-hl">Manuscript.review.md</span>（共 3 条批注，待处理 3 条），严格逐条处理（若涉及标色稿、无痕稿与审稿回复信引用段落请保持严格同步）：标【删除 / 修改 / 插入 / 定点便签 / 图表框选】的定位对应源文件完成修改、结合附带 PNG 裁图与公式重编 PDF，并将已完成条目的 <span class="demo-prompt-hl">- [ ]</span> 勾为 <span class="demo-prompt-hl">- [x]</span>；标【疑问/先讨论】的先在对话框向我解释讨论，暂不擅自改稿。<div class="demo-prompt-audit">📝 <b>LaTeX 修改痕迹审查指令</b>：此外，批注单底部还记录了 <b>2 条我在 .tex 中直接修改的工作痕迹</b>（未必完全正确），请一并<b>审查语法、公式与上下文一致性</b>：确认无误则保留并同步回复信/多版本稿后勾为 <code>- [x]</code>；若发现笔误或逻辑隐患请先指出并给出修正建议，不要静默回退。</div></div>
     <div class="demo-prompt-foot">
       <span>支持 4 套场景预设 · 可在设置中自定义提示词模板</span>
-      <span>PDFReview v0.2.0 · MIT Open Source</span>
+      <span>PDFReview v0.2.1 · MIT Open Source</span>
     </div>
   </div>
 
@@ -896,6 +933,57 @@ def select_pdf_phrase(page, phrase: str):
         document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, clientX: x2, clientY: y2 }));
     }""", [coords["x2"], coords["y2"]])
     page.wait_for_timeout(420)
+
+
+def click_pdf_phrase(page, phrase: str, ctrl: bool = False, wait_ms: int = 380):
+    """Move animated cursor directly over a phrase in PDF.js .textLayer and click (or Ctrl+Click) to trigger real v0.2.1 SyncTeX jump."""
+    coords = page.evaluate("""(phrase) => {
+        const tl = document.querySelector('.page[data-page-number="1"] .textLayer');
+        if (!tl) return null;
+        const walker = document.createTreeWalker(tl, NodeFilter.SHOW_TEXT);
+        const charMap = [];
+        let compact = '';
+        let n;
+        while ((n = walker.nextNode())) {
+            const val = n.nodeValue || '';
+            for (let i = 0; i < val.length; i++) {
+                if (!/\\s/.test(val[i])) {
+                    charMap.push({ node: n, offset: i });
+                    compact += val[i];
+                }
+            }
+        }
+        const needle = phrase.replace(/\\s+/g, '');
+        const idx = compact.toLowerCase().indexOf(needle.toLowerCase());
+        if (idx < 0) return null;
+        const mid = charMap[idx + Math.floor(needle.length / 2)];
+        if (!mid) return null;
+        const range = document.createRange();
+        range.setStart(mid.node, mid.offset);
+        range.setEnd(mid.node, Math.min(mid.node.nodeValue.length, mid.offset + 1));
+        const r = range.getBoundingClientRect();
+        if (!r || r.width <= 0) return null;
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }""", phrase)
+    if not coords:
+        raise RuntimeError(f"Click phrase not found in PDF textLayer: {phrase}")
+
+    page.evaluate("""([x, y]) => {
+        const c = document.getElementById('demo-cursor');
+        c.style.left = x + 'px'; c.style.top = y + 'px';
+    }""", [coords["x"], coords["y"]])
+    page.wait_for_timeout(wait_ms)
+    page.evaluate("""() => {
+        const c = document.getElementById('demo-cursor');
+        c.classList.add('click');
+        setTimeout(() => c.classList.remove('click'), 180);
+    }""")
+    if ctrl:
+        page.keyboard.down("Control")
+    page.mouse.click(coords["x"], coords["y"])
+    if ctrl:
+        page.keyboard.up("Control")
+    page.wait_for_timeout(320)
 
 
 def move_and_click(page, selector: str, wait_ms: int = 380):
@@ -1064,37 +1152,46 @@ def main():
             page.keyboard.press("Escape")
             page.wait_for_timeout(200)
 
-            # Scene 4B: UNOCCLUDED 50/50 Half-LaTeX Code | Half-PDF Split + Manual .tex Ctrl+S Trail!
-            page.evaluate("window.__demoApi.setCaption('⑤ </> 一半 LaTeX 代码 · 一半 PDF 无遮挡 50/50 分屏：手改保存自动记入工作痕迹')")
-            page.evaluate("""() => {
-                window.__demoApi.openTexSplit(true, {
-                    updatedEq: '  H^{(l+1)} = \\\\sigma\\\\left(\\\\sum_{k=0}^{K} \\\\theta_k T_k(\\\\tilde{L}_t) H^{(l)} W_k + \\\\alpha H^{(l)}\\\\right)\\\\lambda'
-                });
-            }""")
-            page.wait_for_timeout(1200)
+            # Scene 4B: NEW v0.2.1 — Instant Click-to-LaTeX SyncTeX Navigation (Plain Click + Ctrl+Click + Manual Edit Trail)!
+            page.evaluate("window.__demoApi.setCaption('⑤ 【v0.2.1 新增】</> LaTeX 源码联动：直接单击 / Ctrl+单击 PDF 任意位置精准跳行！')")
+            move_and_click(page, "#pr-btn-latex", 320)
+            page.wait_for_timeout(750)
+            # Live Plain Single-Click #1 -> Section II text -> jumps to Line 39!
+            click_pdf_phrase(page, "multivariate sensor window", ctrl=False, wait_ms=420)
+            page.wait_for_timeout(950)
+            # Live Plain Single-Click #2 -> Eq. (4) -> jumps to Line 42!
+            click_pdf_phrase(page, "obeys the recurrence", ctrl=False, wait_ms=420)
+            page.wait_for_timeout(950)
+            # Live Ctrl+Click #3 -> Fig. 1 caption -> jumps directly to Line 48!
+            page.evaluate("window.__demoApi.setCaption('⑤ 【v0.2.1 新增】Ctrl+单击 PDF 随时秒跳精确 .tex 行 · 手改 Ctrl+S 自动记入工作痕迹')")
+            click_pdf_phrase(page, "Overall architecture of the proposed", ctrl=True, wait_ms=420)
+            page.wait_for_timeout(950)
             # Simulate author manually editing Fig. 1 caption line 48 in left .tex and hitting Ctrl+S!
             page.evaluate("""() => {
                 window.__demoApi.openTexSplit(true, {
+                    focusLine: 48,
                     updatedEq: '  H^{(l+1)} = \\\\sigma\\\\left(\\\\sum_{k=0}^{K} \\\\theta_k T_k(\\\\tilde{L}_t) H^{(l)} W_k + \\\\alpha H^{(l)}\\\\right)\\\\lambda',
                     manualEdit: true
                 });
                 window.__demoApi.simulateManualTexSave();
             }""")
-            page.wait_for_timeout(1500)
+            page.wait_for_timeout(1450)
             page.screenshot(path=str(SHOTS_DIR / "05-latex-half-split.png"))
             page.evaluate("window.__demoApi.openTexSplit(false)")
             page.wait_for_timeout(450)
 
-            # Scene 5: Sidebar (PDF Comments + LaTeX Edit Trail) + Full Dual-Section .review.md + AI Audit [x] Sync!
-            page.evaluate("window.__demoApi.setCaption('⑥ 实时 .review.md 双区全景（PDF 批注 + LaTeX 工作痕迹）· AI 审查核验双向勾 [x]')")
+            # Scene 5: Sidebar (PDF Comments + LaTeX Edit Trail) + Full Dual-Section .review.md + AI Audit [x] Sync + Zero-Lock Hot Reload!
+            page.evaluate("window.__demoApi.setCaption('⑥ 实时 .review.md 双区全景（PDF 批注 + LaTeX 工作痕迹）· AI 双向勾 [x] & 零锁热刷新')")
             move_and_click(page, "#pr-btn-mode", 300)
-            page.wait_for_timeout(650)
+            page.wait_for_timeout(600)
             move_and_click(page, "#pr-btn-open-md", 300)
-            page.wait_for_timeout(1150)
+            page.wait_for_timeout(1050)
             page.evaluate("window.__demoApi.simulateAiResolve()")
-            page.wait_for_timeout(1550)
+            page.wait_for_timeout(1450)
             page.evaluate("window.__demoApi.openMdDrawer(false)")
-            page.wait_for_timeout(450)
+            page.wait_for_timeout(380)
+            page.evaluate("window.__demoApi.triggerSafeHotReloadToast()")
+            page.wait_for_timeout(900)
 
             # Scene 6: Click Copy AI Prompt -> Show Full Clipboard AI Prompt Card + Local-Only + 中 | EN Switch!
             page.evaluate("window.__demoApi.setCaption('⑦ 📋 一键复制完整 AI 提示词（含 PDF 批注 + LaTeX 工作痕迹审查规则）· 中 | EN 双语')")
@@ -1120,7 +1217,7 @@ def main():
         httpd.shutdown()
 
         # 4. Transcode WebM -> crisp H.264 MP4 + two-pass palette GIF
-        mp4_out = DEMO_DIR / "PDFReview_Demo_v0.2.0.mp4"
+        mp4_out = DEMO_DIR / "PDFReview_Demo_v0.2.1.mp4"
         gif_out = MEDIA_DIR / "demo.gif"
         palette_png = tmp_dir / "palette.png"
 
@@ -1133,7 +1230,7 @@ def main():
 
         subprocess.run([
             FFMPEG, "-y", "-i", str(mp4_out),
-            "-filter_complex", "[0:v] fps=8,scale=880:-1:flags=lanczos,split [a][b];[a] palettegen=stats_mode=diff [p];[b][p] paletteuse=dither=bayer:bayer_scale=4",
+            "-filter_complex", "[0:v] fps=7,scale=840:-1:flags=lanczos,split [a][b];[a] palettegen=max_colors=96:stats_mode=diff [p];[b][p] paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle",
             str(gif_out)
         ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
