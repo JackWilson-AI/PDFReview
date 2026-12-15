@@ -24,6 +24,11 @@
 
 > **Select text or drop a pin on any PDF → Instant dual-track translation & Word-style redline comments → Auto-synced `<file>.review.md` checklist → Paste one prompt to Claude Code / Cursor / Antigravity / Codex → AI edits your source files & checks off `- [x]` → Live zero-lock PDF hot reload.**
 
+> **🆕 What's New in v0.2.1 — Instant Click-to-LaTeX SyncTeX Navigation**:
+> - **`Ctrl + Click` (`Cmd + Click`)** anywhere on the PDF jumps immediately (0ms delay) to the exact `.tex` line in side-by-side split view.
+> - **Auto Plain-Click Sync (`pdfreview.synctex.clickJump`, default `auto`)**: when a `.tex` editor is open side-by-side or **`</> LaTeX`** Sync is active, simply single-click any sentence/equation/figure on the PDF to follow along in `.tex` without stealing focus or disrupting text selection.
+> - **Overhauled Pure-JS SyncTeX Parser**: full `pdflatex` / `xelatex` / `lualatex` hbox-tree parity, `=` shorthand, paragraph-end artifact filtering, `.cls`/`.sty` filtering, `build/`/`out/` + Overleaf path support, and same-column text-anchor fallback when `.synctex.gz` is absent. ([Full Changelog](./CHANGELOG.md))
+
 <div align="center">
   <img src="./media/demo.gif" alt="PDFReview Live Demo" width="96%" />
   <br/>
@@ -135,8 +140,8 @@ Zero external runtime npm dependencies—requires only Node.js (`>= 18`):
 ```bash
 git clone https://github.com/JackWilson-AI/PDFReview.git
 cd PDFReview
-npm test       # Run built-in node:test suite
-npm run package # Build pdfreview-ai-0.1.0.vsix
+npm test        # Run built-in node:test suite
+npm run package # Build pdfreview-ai-0.2.1.vsix
 ```
 
 ---

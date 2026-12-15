@@ -24,6 +24,11 @@
 
 > **在任意 PDF 上划词翻译或 Word 式红笔批注 → 自动实时生成 `<文件名>.review.md` 审阅单 → 一键复制口令发给 Claude Code / Cursor / Antigravity / Codex 精准改底稿 → AI 勾选 `- [x]` 自动双向同步已解决 → 重编保页码无感热刷新。**
 
+> **🆕 v0.2.1 最新更新 — 点击 PDF 秒级精准导航 LaTeX 源码（SyncTeX 全面重构）**：
+> - **`Ctrl + 单击`（macOS 为 `Cmd + 单击`）**：在 PDF 任意段落/公式/图表上单击，0 延迟自动分屏定位到对应 `.tex` 精确行并蓝框闪烁。
+> - **旁侧分屏直接单击联动**（新增配置 `pdfreview.synctex.clickJump`，默认 `auto`）：只要旁侧已打开 `.tex` 或点亮顶栏 **`</> LaTeX`** 联动开关，直接单击 PDF 即可自动同步跳转到 `.tex` 对应行，且完全不抢 PDF 焦点、不影响划词翻译与超链接。
+> - **纯 JS SyncTeX 解析器重构**：按 `(` 盒子树精准解析，过滤段落尾伪标签与 `.cls`/`.sty` 系统文件，完整兼容 `pdflatex` / `xelatex` / `lualatex`、`=` 简写、中文/空格文件名与 `build/`/`out/` 目录；无 `.synctex.gz` 时自动回退**双栏防串栏同栏文本锚点匹配**。（[查看完整更新日志](./CHANGELOG.md)）
+
 <div align="center">
   <img src="./media/demo.gif" alt="PDFReview 功能实景演示" width="96%" />
   <br/>
